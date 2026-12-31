@@ -15,7 +15,7 @@ An offline keyboard for Android that keeps your words to itself.
 - Emoji, symbols, accents, and number, phone and PIN pads
 - Slide along the space bar to move the cursor; hold it to change keyboard
 - Select all, cut, copy and paste buttons
-- Four themes shared with [Gust](https://github.com/nemesis720/Gust), three key sizes, optional number row
+- Four themes shared with [Gust](https://github.com/nemesis720/Gust), four key sizes, optional number row
 
 #### Privacy
 
@@ -26,6 +26,20 @@ An offline keyboard for Android that keeps your words to itself.
 - **No backups.** Your words are left out of cloud backup and phone-to-phone transfer.
 
 `build.sh` stops if a permission appears, if the app contains code for the internet, clipboard, logs or files, or if anything outside `Store.java` saves data.
+
+#### Changes
+
+**0.2**
+
+- Bigger keys: the old Large is now Medium, with two sizes above it
+- Taps that land low or drift slightly now hit the key you meant
+- Vibration can be off, light or strong
+- Mixing up the PIN pad is clearly labelled and off by default
+- Fixed the settings page asking you to switch to Hush again after changing the look
+
+**0.1**
+
+- First version
 
 #### Not included yet
 

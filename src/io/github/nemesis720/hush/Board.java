@@ -33,7 +33,7 @@ final class Board {
     int box; boolean secret; String enterIcon = Icons.ENTER, enterText, money = "$", digits = "1234567890";
     int page, home;
 
-    private float width, dp = 1, row, side;
+    private float width, dp = 1, row, side, big = 1;
     private List<Key> keys = new ArrayList<Key>();
     private final List<Finger> fingers = new ArrayList<Finger>();
     private long lastShift;
@@ -59,7 +59,7 @@ final class Board {
     }
 
     void size(float width, float dp, boolean wide) {
-        this.width = width; this.dp = dp; row = (wide ? 42 : 54) * dp * scale; side = (wide ? 24 : 3) * dp; layout();
+        this.width = width; this.dp = dp; big = wide ? Math.min(scale, 1.13f) : scale; row = (wide ? 42 : 54) * dp * big; side = (wide ? 24 : 2) * dp; layout();
     }
 
     float barHeight() { return 46 * dp; }
@@ -83,7 +83,11 @@ final class Board {
 
     private void stop(Finger f) { if (f.timer != null) host.cancel(f.timer); f.timer = null; }
 
+    /** Fingertips land a little lower than people aim, so keys are matched slightly above the touch. */
+    private float aim(float y) { return Math.max(barHeight(), y - row * .06f); }
+
     private Key hit(float x, float y) {
+        y = aim(y);
         Key best = null; float d = Float.MAX_VALUE;
         for (Key k : keys) { float e = k.distance(x, y); if (e < d) { d = e; best = k; } }
         return best;
@@ -162,12 +166,12 @@ final class Board {
         if (f.key == null) return;
         if (f.choices != null) { int c = choice(f, x); if (c != f.choice) { f.choice = c; host.buzz(false); host.redraw(); } return; }
         if (f.key.kind == Key.SPACE) {
-            if (!f.sliding && Math.abs(x - f.x0) > 14 * dp) { f.sliding = true; stop(f); host.buzz(true); f.x0 = x; }
+            if (!f.sliding && Math.abs(x - f.x0) > 18 * dp) { f.sliding = true; stop(f); host.buzz(true); f.x0 = x; }
             if (f.sliding) {
                 int n = (int) ((x - f.x0) / (10 * dp));
                 if (n != 0) { f.x0 += n * 10 * dp; typist.slide(n); host.buzz(false); host.redraw(); }
             }
-        } else if (f.key.kind == Key.TEXT && f.key.distance(x, y) > 64 * dp * dp) {
+        } else if (f.key.kind == Key.TEXT && f.key.distance(x, y) > 196 * dp * dp) {
             Key k = hit(x, y);
             if (k != f.key && k.kind == Key.TEXT) { f.key = k; f.x0 = x; f.y0 = y; press(f); host.redraw(); }
         }
@@ -196,7 +200,7 @@ final class Board {
                 String s = f.choices != null ? f.choices[f.choice] : k.label;
                 boolean letter = page == Pages.LETTERS && f.choices == null && k.label.length() == 1 && Words.place(k.label.charAt(0)) != null;
                 float top = barHeight() + (numberRow ? row * .82f : 0);
-                typist.key(s, letter ? (f.x0 - side) / ((width - 2 * side) / 10) : Float.NaN, letter ? (f.y0 - top) / row * 1.3f : Float.NaN);
+                typist.key(s, letter ? (f.x0 - side) / ((width - 2 * side) / 10) : Float.NaN, letter ? (aim(f.y0) - top) / row * 1.3f : Float.NaN);
                 if (page == Pages.SYMBOLS || page == Pages.MORE) { symbolTyped = true; if (s.equals("'") && home == Pages.LETTERS) show(Pages.LETTERS); }
                 break;
             case Key.SPACE:
@@ -324,17 +328,17 @@ final class Board {
     private String cased(String s) { return typist.shift != Typist.OFF && s.length() == 1 ? s.toUpperCase(java.util.Locale.ROOT) : s; }
 
     private void drawKey(Pen p, Key k) {
-        float gx = 2.6f * dp, gy = Math.min(4.5f * dp, row * .09f), x = k.midX(), y = k.midY();
+        float gx = 2 * dp, gy = Math.min(3.5f * dp, row * .08f), x = k.midX(), y = k.midY();
         boolean down = pressed(k), strong = k.kind == Key.ENTER || k.kind == Key.SHIFT && typist.shift != Typist.OFF;
         int face = strong ? theme.accent : k.kind == Key.TEXT || k.kind == Key.SPACE ? theme.panel : Theme.mix(theme.ink, theme.panel, .5f);
         if (down) face = Theme.mix(face, strong ? theme.ink : theme.text, .18f);
         int ink = strong ? theme.ink : k.kind == Key.TEXT ? theme.text : theme.soft;
         p.box(k.l + gx, k.t + gy, k.r - gx, k.b - gy, 9 * dp, face);
-        float letter = Math.min(23 * dp, row * .44f), icon = Math.min(22 * dp, row * .46f);
+        float letter = Math.min((14 + 10 * big) * dp, row * .44f), icon = Math.min((12 + 11 * big) * dp, row * .46f);
         switch (k.kind) {
             case Key.TEXT:
                 p.text(cased(k.label), x, y, letter, ink, false);
-                if (k.hint != null) p.text(k.hint, k.r - 9 * dp, k.t + gy + 9 * dp, 10 * dp, theme.soft, false);
+                if (k.hint != null) p.text(k.hint, k.r - 9 * dp, k.t + gy + 9 * dp, 11 * dp, theme.soft, false);
                 break;
             case Key.SHIFT: p.icon(typist.shift == Typist.LOCK ? Icons.LOCK_SHIFT : Icons.SHIFT, x, y, icon, ink, typist.shift != Typist.OFF); break;
             case Key.BACK: p.icon(Icons.BACK, x, y, icon, ink, false); break;

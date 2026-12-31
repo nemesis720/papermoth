@@ -41,6 +41,7 @@ public final class SettingsActivity extends Activity {
         ScrollView s = new ScrollView(this); s.setBackgroundColor(t.ink); s.addView(page); setContentView(s);
         // Don't open with the keyboard up
         page.setFocusableInTouchMode(true); page.requestFocus();
+        s.setId(1);                               // keeps its place when the look changes
 
         TextView title = say("Hush", 34, t.text, true); title.setPadding(0, 0, 0, px(4));
         say("A keyboard that keeps your words to itself.", 16, t.soft, false);
@@ -56,15 +57,21 @@ public final class SettingsActivity extends Activity {
         for (int i = 0; i < looks.length; i++) { looks[i] = Theme.ALL[i].name; if (Theme.ALL[i] == t) now = i; }
         pick(looks, now, new Pick() { @Override public void to(int i) { store.theme(i); recreate(); } });
         head("Key size");
-        pick(new String[] {"Small", "Medium", "Large"}, store.size(), new Pick() { @Override public void to(int i) { store.size(i); recreate(); } });
+        pick(new String[] {"Small", "Medium", "Large", "Largest"}, store.size(), new Pick() { @Override public void to(int i) { store.size(i); recreate(); } });
 
         head("Typing");
         toggle("correct", true, "Autocorrect", "Backspace right after a fix brings your word back");
         toggle("capitals", true, "Capital letters", "Starts sentences with one");
         toggle("numbers", false, "Number row", "Otherwise, hold a top-row letter");
         toggle("previews", true, "Show the letter above your finger", "Always off for passwords");
-        toggle("buzz", true, "Vibrate on tap", null);
-        toggle("shuffle", false, "Shuffle the number pad for PINs", "Harder to guess from watching your finger");
+        toggle("shufflePins", false, "Mix up the PIN pad", "Puts 0 to 9 in a new order for every PIN, so nobody can guess it from your finger. Leave off for the normal order.");
+
+        head("Vibrate on tap");
+        pick(new String[] {"Off", "Light", "Strong"}, store.tap(), new Pick() { @Override public void to(int i) { store.tap(i); Buzz.go(page, i); recreate(); } });
+        TextView why = say("Nothing? Turn on touch or keyboard vibration in your phone's sound settings. Do Not Disturb or battery saver may also stop it.", 14, t.soft, false); why.setPadding(0, px(8), 0, px(4));
+        TextView open = text("Open sound settings", 15, t.accent, false); open.setGravity(Gravity.CENTER_VERTICAL); open.setMinHeight(px(48));
+        open.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { startActivity(new Intent(Settings.ACTION_SOUND_SETTINGS)); } });
+        page.addView(open);
 
         head("My words");
         say("Hush never learns by itself. Add names and slang here, or tap a new word in the bar above the keys, then Save.", 14, t.soft, false);
@@ -82,8 +89,10 @@ public final class SettingsActivity extends Activity {
 
         head("Privacy");
         say("Hush asks Android for no permissions, so Android stops it from opening internet connections. It saves only these settings and the words you add. Uninstalling it deletes both.", 14, t.soft, false);
+        status();
     }
 
+    @Override protected void onResume() { super.onResume(); status(); }
     @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has) { status(); list(); } }
 
     private void status() {

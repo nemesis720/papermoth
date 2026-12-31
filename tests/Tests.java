@@ -104,7 +104,7 @@ public class Tests {
         t = new Tests().type("i love keybord. <<"); same("I love keyboard", t.text()); check(t.ty.typing(), "picked the word up again"); t.type("s "); same("I love keyboards ", t.text());
 
         // The cursor
-        t = new Tests().type("hello wor"); sp = t.find(Key.SPACE, null); t.b.down(1, sp.midX(), sp.midY()); t.b.move(1, sp.midX() - 45, sp.midY()); t.b.move(1, sp.midX() - 45 - 3 * 27.6f, sp.midY()); t.b.up(1, 0, sp.midY()); t.told();
+        t = new Tests().type("hello wor"); sp = t.find(Key.SPACE, null); t.b.down(1, sp.midX(), sp.midY()); t.b.move(1, sp.midX() - 60, sp.midY()); t.b.move(1, sp.midX() - 60 - 3 * 27.6f, sp.midY()); t.b.up(1, 0, sp.midY()); t.told();
         same(6, t.box.cur); t.type("big "); same("Hello big wor", t.text());
         t = new Tests().type("hello wor"); t.box.cur = 0; t.ty.moved(0, 0, 9); t.box.from = -1; t.type("x"); same("XHello wor", t.text());
         t = new Tests().type("hel"); t.ty.moved(1, 1, -1); t.ty.moved(3, 3, -1); t = new Tests().type("hel"); t.ty.moved(2, 2, -1); t.type("lo "); same("Hello ", t.text());      // late news
@@ -126,6 +126,13 @@ public class Tests {
             for (Key x : ks) { check(x.l >= 0 && x.r <= w + 1 && x.t >= t.b.barHeight() - 1 && x.b <= t.b.height(), "outside"); check(x.r - x.l > 30, "tiny");
                 for (Key y : ks) check(x == y || x.r <= y.l + 1 || y.r <= x.l + 1 || x.b <= y.t + 1 || y.b <= x.t + 1, "overlap " + x.label + y.label); }
         }
+        // Every size fits, and landscape leaves room for the text
+        for (float z : new float[] {1, 1.13f, 1.3f, 1.48f}) { t = new Tests(); t.b.scale = z; t.b.numberRow = true; t.b.size(720, 1.775f, false); t.b.open(Pages.LETTERS); check(t.b.height() < 1600 * .5f, "too tall " + t.b.height());
+            t.type("the quick brown fox "); same("The quick brown fox ", t.text()); t.b.size(1600, 1.775f, true); check(t.b.height() < 720 * .72f, "too tall sideways " + t.b.height()); }
+        // Taps that land low on a key, or drift a little before lifting, still type that key
+        t = new Tests(); for (char c : "hello".toCharArray()) { Key x = t.find(Key.TEXT, "" + c); t.b.down(1, x.midX(), x.b + 4); t.b.move(1, x.r + 30, x.b); t.b.up(1, x.r + 30, x.b); t.told(); } same("Hello", t.text());
+        // The number pads are in the usual order
+        for (int p : new int[] {Pages.NUMBER, Pages.PHONE, Pages.PIN}) { t = new Tests(); t.b.open(p); Key was = null; for (int d = 1; d <= 9; d++) { Key x = t.find(Key.TEXT, "" + d); check(was == null || (d % 3 == 1 ? x.t > was.t : x.t == was.t && x.l > was.l), "pad order"); was = x; } }
         Set<String> digits = new HashSet<>(); t = new Tests(); t.b.digits = "8301725946"; t.b.open(Pages.PIN); for (Key k : t.keys()) if (k.kind == Key.TEXT) digits.add(k.label); same(10, digits.size());
 
         // Random mashing never breaks it, and the text always matches what the keyboard believes
