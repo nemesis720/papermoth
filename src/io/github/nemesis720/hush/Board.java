@@ -10,7 +10,6 @@ final class Board {
     interface Host {
         void redraw(); void resize();
         void later(Runnable r, long ms); void cancel(Runnable r);
-        void buzz(boolean strong);
         void edit(int what); void settings(); void switcher();
         long now();
     }
@@ -103,7 +102,6 @@ final class Board {
         if (page == Pages.FACES && y < faceBottom()) { f.face = true; host.redraw(); return; }
         f.key = hit(x, y);
         if (f.key == null) return;
-        host.buzz(false);
         press(f);
         host.redraw();
     }
@@ -122,7 +120,6 @@ final class Board {
                 f.timer = new Runnable() { @Override public void run() {
                     f.steps++;
                     if (f.steps < 18) typist.backspace(); else typist.backspaceWord();
-                    if (f.steps % 3 == 0) host.buzz(false);
                     host.redraw(); host.later(this, f.steps < 18 ? 55 : 170);
                 } };
                 host.later(f.timer, 380);
@@ -133,7 +130,7 @@ final class Board {
                 host.later(f.timer, 330);
                 break;
             case Key.SPACE:
-                f.timer = new Runnable() { @Override public void run() { fingers.remove(f); host.buzz(true); host.redraw(); host.switcher(); } };
+                f.timer = new Runnable() { @Override public void run() { fingers.remove(f); host.redraw(); host.switcher(); } };
                 host.later(f.timer, 650);
                 break;
             default:
@@ -146,7 +143,7 @@ final class Board {
         float total = f.cw * f.choices.length;
         f.cl = Math.max(4 * dp, Math.min(width - 4 * dp - total, f.key.midX() - f.cw / 2));
         f.choice = choice(f, f.x);
-        host.buzz(true); host.redraw();
+        host.redraw();
     }
 
     private int choice(Finger f, float x) { return Math.max(0, Math.min(f.choices.length - 1, (int) Math.floor((x - f.cl) / f.cw))); }
@@ -164,12 +161,12 @@ final class Board {
             return;
         }
         if (f.key == null) return;
-        if (f.choices != null) { int c = choice(f, x); if (c != f.choice) { f.choice = c; host.buzz(false); host.redraw(); } return; }
+        if (f.choices != null) { int c = choice(f, x); if (c != f.choice) { f.choice = c; host.redraw(); } return; }
         if (f.key.kind == Key.SPACE) {
-            if (!f.sliding && Math.abs(x - f.x0) > 18 * dp) { f.sliding = true; stop(f); host.buzz(true); f.x0 = x; }
+            if (!f.sliding && Math.abs(x - f.x0) > 18 * dp) { f.sliding = true; stop(f); f.x0 = x; }
             if (f.sliding) {
                 int n = (int) ((x - f.x0) / (10 * dp));
-                if (n != 0) { f.x0 += n * 10 * dp; typist.slide(n); host.buzz(false); host.redraw(); }
+                if (n != 0) { f.x0 += n * 10 * dp; typist.slide(n); host.redraw(); }
             }
         } else if (f.key.kind == Key.TEXT && f.key.distance(x, y) > 196 * dp * dp) {
             Key k = hit(x, y);
@@ -188,7 +185,7 @@ final class Board {
         if (f.slot >= 0) { if (f.y < barHeight() * 1.6f && slot(f.x) == f.slot) tapBar(f.slot); }
         else if (f.face) {
             if (f.scrolling) { if (host.now() - f.at > 60) speed = 0; if (Math.abs(speed) > .1f) host.later(coast, 16); }
-            else { String e = faceAt(f.x, f.y); if (e != null) { host.buzz(false); typist.insert(e); recent.remove(e); recent.add(0, e); if (recent.size() > 24) recent.remove(24); } }
+            else { String e = faceAt(f.x, f.y); if (e != null) { typist.insert(e); recent.remove(e); recent.add(0, e); if (recent.size() > 24) recent.remove(24); } }
         } else if (f.key != null) tap(f);
         host.redraw();
     }
@@ -229,7 +226,6 @@ final class Board {
 
     private void tapBar(int s) {
         if (s == 99) return;
-        host.buzz(false);
         if (page == Pages.FACES) { scroll = 0; scrollBy(starts.get(s) * cell()); return; }
         if (s == 9) { host.settings(); return; }
         if (!secret && typist.offer != null) { if (s == 0) typist.keep(); else typist.offer = null; return; }

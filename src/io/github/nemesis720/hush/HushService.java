@@ -35,7 +35,6 @@ public final class HushService extends InputMethodService implements Board.Host,
     private final Board board = new Board(typist, this);
     private Store store;
     private View view;
-    private int buzz;
     private static Words shared;                                // read once, kept while the keyboard is running
     private static List<String> names; private static List<List<String>> faces;
 
@@ -78,7 +77,6 @@ public final class HushService extends InputMethodService implements Board.Host,
         board.theme = store.theme(); board.numberRow = store.on("numbers", false); board.previews = store.on("previews", true);
         board.scale = new float[] {1, 1.13f, 1.3f, 1.48f}[store.size()];
         typist.wantCorrect = store.on("correct", true); typist.wantCapitals = store.on("capitals", true);
-        buzz = store.tap();
         Words own = new Words();
         for (String w : store.words()) own.add(w, 50, false);
         typist.own = own;
@@ -152,7 +150,6 @@ public final class HushService extends InputMethodService implements Board.Host,
     @Override public void later(Runnable r, long ms) { hand.postDelayed(r, ms); }
     @Override public void cancel(Runnable r) { hand.removeCallbacks(r); }
     @Override public long now() { return SystemClock.uptimeMillis(); }
-    @Override public void buzz(boolean strong) { Buzz.go(view, strong && buzz > 0 ? 2 : buzz); }
     @Override public void settings() { requestHideSelf(0); startActivity(new Intent(this, SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
     @Override public void switcher() { ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker(); }
     /** The app does the copying and pasting. Hush never sees the clipboard. */

@@ -59,15 +59,16 @@ final class Pages {
     private static float size(Key k) { return k.kind == Key.SPACE ? 4 : k.kind == Key.TEXT || k.kind == Key.EMOJI ? 1 : 1.5f; }
 
     private static List<Key> pad(int page, String digits, float w, float top, float h, float side) {
-        String[] right = page == NUMBER ? new String[] {"-", ","} : new String[] {"-", "+"};
+        String[] right = page == PHONE ? new String[] {"-", "+"} : new String[] {"-", ","};
         List<Key> out = new ArrayList<Key>();
-        for (int i = 0; i < 9; i++) out.add(at(text(digits.substring(i, i + 1)), i % 3, i / 3, 1, w, top, h, side));
-        out.add(at(page == PHONE ? text("*") : go("ABC", LETTERS), 0, 3, 1, w, top, h, side));
-        out.add(at(text(digits.substring(9)), 1, 3, 1, w, top, h, side));
-        if (page != PIN) out.add(at(text(page == PHONE ? "#" : "."), 2, 3, 1, w, top, h, side));
-        out.add(at(new Key(Key.BACK, ""), 3, 0, page == PIN ? 2 : 1, w, top, h, side));
-        if (page != PIN) for (int i = 0; i < 2; i++) out.add(at(text(right[i]), 3, i + 1, 1, w, top, h, side));
-        out.add(at(new Key(Key.ENTER, ""), 3, page == PIN ? 2 : 3, page == PIN ? 2 : 1, w, top, h, side));
+        for (int i = 0; i < 9; i++) out.add(at(text(digits.substring(i, i + 1)), i % 3, i / 3, w, top, h, side));
+        String zero = digits.substring(9);
+        out.add(at(page == PHONE ? text("*") : go("ABC", LETTERS), 0, 3, w, top, h, side));
+        out.add(at(text(page == PHONE ? zero : "."), 1, 3, w, top, h, side));
+        out.add(at(text(page == PHONE ? "#" : zero), 2, 3, w, top, h, side));
+        out.add(at(new Key(Key.BACK, ""), 3, 0, w, top, h, side));
+        for (int i = 0; i < 2; i++) out.add(at(text(right[i]), 3, i + 1, w, top, h, side));
+        out.add(at(new Key(Key.ENTER, ""), 3, 3, w, top, h, side));
         for (Key k : out) if (k.kind == Key.TEXT) {
             k.more = k.label.equals("-") ? new String[] {"/", ":", "(", ")", "–"} : k.label.equals(".") ? new String[] {":", "/"} : new String[0];
             k.hint = null;
@@ -75,8 +76,8 @@ final class Pages {
         return out;
     }
 
-    private static Key at(Key k, int col, int row, int tall, float w, float top, float h, float side) {
-        k.l = side + w * col / 4; k.r = side + w * (col + 1) / 4; k.t = top + h * row; k.b = k.t + h * tall; return k;
+    private static Key at(Key k, int col, int row, float w, float top, float h, float side) {
+        k.l = side + w * col / 4; k.r = side + w * (col + 1) / 4; k.t = top + h * row; k.b = k.t + h; return k;
     }
 
     private static Key go(String label, int page) { Key k = new Key(Key.PAGE, label); k.page = page; return k; }

@@ -29,11 +29,16 @@ An offline keyboard for Android that keeps your words to itself.
 
 #### Changes
 
+**0.3**
+
+- Removed vibration, which needs a permission to work on every phone
+- Floating letters can be turned off at the top of the Typing settings
+- Filled the gap in the PIN pad: 0 moved right, with symbols beside it
+
 **0.2**
 
 - Bigger keys: the old Large is now Medium, with two sizes above it
 - Taps that land low or drift slightly now hit the key you meant
-- Vibration can be off, light or strong
 - Mixing up the PIN pad is clearly labelled and off by default
 - Fixed the settings page asking you to switch to Hush again after changing the look
 

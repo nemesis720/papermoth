@@ -60,18 +60,11 @@ public final class SettingsActivity extends Activity {
         pick(new String[] {"Small", "Medium", "Large", "Largest"}, store.size(), new Pick() { @Override public void to(int i) { store.size(i); recreate(); } });
 
         head("Typing");
+        toggle("previews", true, "Floating letters", "Shows each letter above your finger as you tap. Always off for passwords.");
         toggle("correct", true, "Autocorrect", "Backspace right after a fix brings your word back");
         toggle("capitals", true, "Capital letters", "Starts sentences with one");
         toggle("numbers", false, "Number row", "Otherwise, hold a top-row letter");
-        toggle("previews", true, "Show the letter above your finger", "Always off for passwords");
         toggle("shufflePins", false, "Mix up the PIN pad", "Puts 0 to 9 in a new order for every PIN, so nobody can guess it from your finger. Leave off for the normal order.");
-
-        head("Vibrate on tap");
-        pick(new String[] {"Off", "Light", "Strong"}, store.tap(), new Pick() { @Override public void to(int i) { store.tap(i); Buzz.go(page, i); recreate(); } });
-        TextView why = say("Nothing? Turn on touch or keyboard vibration in your phone's sound settings. Do Not Disturb or battery saver may also stop it.", 14, t.soft, false); why.setPadding(0, px(8), 0, px(4));
-        TextView open = text("Open sound settings", 15, t.accent, false); open.setGravity(Gravity.CENTER_VERTICAL); open.setMinHeight(px(48));
-        open.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { startActivity(new Intent(Settings.ACTION_SOUND_SETTINGS)); } });
-        page.addView(open);
 
         head("My words");
         say("Hush never learns by itself. Add names and slang here, or tap a new word in the bar above the keys, then Save.", 14, t.soft, false);

@@ -54,7 +54,7 @@ public class Preview {
         t = new Tests(); t.b.theme = Theme.ALL[1]; t.type("a "); Key k = t.find(Key.TEXT, "e"); t.b.down(1, k.midX(), k.midY()); t.phone.wait(500); shot(t, "evening-held");
         t = new Tests(); t.b.theme = Theme.ALL[2]; t.b.numberRow = true; t.b.open(Pages.LETTERS); t.type("a paperfin"); t.b.down(1, 50, 40); t.b.up(1, 50, 40); shot(t, "night-save");
         t = new Tests(); t.b.theme = Theme.ALL[3]; t.b.scale = 1.48f; t.b.size(1080, 2.66f, false); t.b.open(Pages.LETTERS); t.type("hello "); k = t.find(Key.TEXT, "g"); t.b.down(1, k.midX(), k.midY()); shot(t, "plain-idle");
-        t = new Tests(); t.b.secret = true; t.ty.start(t.box, false, false, false, false, false); t.b.enterIcon = Icons.DONE; t.b.digits = "8301725946"; t.b.open(Pages.PIN); shot(t, "storm-pin");
+        t = new Tests(); t.b.secret = true; t.ty.start(t.box, false, false, false, false, false); t.b.enterIcon = Icons.DONE; t.b.open(Pages.PIN); shot(t, "storm-pin");
         t = new Tests(); t.b.theme = Theme.ALL[2]; t.b.emoji(n, f); t.ty.insert("x"); t.tap(t.find(Key.EMOJI, null), 0); t.b.enterIcon = Icons.SEND; shot(t, "night-emoji");
         t = new Tests(); t.b.theme = Theme.ALL[1]; t.type("a "); t.b.money = "₹"; t.tap(t.find(Key.PAGE, "?123"), 0); shot(t, "evening-symbols");
     }

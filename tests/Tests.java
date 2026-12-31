@@ -25,7 +25,7 @@ public class Tests {
     }
     static class Phone implements Board.Host {
         long now = 10000; TreeMap<Long, List<Runnable>> due = new TreeMap<Long, List<Runnable>>(); int switched;
-        public void redraw() {} public void resize() {} public void buzz(boolean s) {} public void edit(int w) {} public void settings() {} public void switcher() { switched++; }
+        public void redraw() {} public void resize() {} public void edit(int w) {} public void settings() {} public void switcher() { switched++; }
         public long now() { return now; }
         public void later(Runnable r, long ms) { due.computeIfAbsent(now + ms, k -> new ArrayList<>()).add(r); }
         public void cancel(Runnable r) { for (List<Runnable> l : due.values()) l.remove(r); }
@@ -132,8 +132,13 @@ public class Tests {
         // Taps that land low on a key, or drift a little before lifting, still type that key
         t = new Tests(); for (char c : "hello".toCharArray()) { Key x = t.find(Key.TEXT, "" + c); t.b.down(1, x.midX(), x.b + 4); t.b.move(1, x.r + 30, x.b); t.b.up(1, x.r + 30, x.b); t.told(); } same("Hello", t.text());
         // The number pads are in the usual order
-        for (int p : new int[] {Pages.NUMBER, Pages.PHONE, Pages.PIN}) { t = new Tests(); t.b.open(p); Key was = null; for (int d = 1; d <= 9; d++) { Key x = t.find(Key.TEXT, "" + d); check(was == null || (d % 3 == 1 ? x.t > was.t : x.t == was.t && x.l > was.l), "pad order"); was = x; } }
-        Set<String> digits = new HashSet<>(); t = new Tests(); t.b.digits = "8301725946"; t.b.open(Pages.PIN); for (Key k : t.keys()) if (k.kind == Key.TEXT) digits.add(k.label); same(10, digits.size());
+        for (int p : new int[] {Pages.NUMBER, Pages.PHONE, Pages.PIN}) { t = new Tests(); t.b.open(p); Key was = null; for (int d = 1; d <= 9; d++) { Key x = t.find(Key.TEXT, "" + d); check(was == null || (d % 3 == 1 ? x.t > was.t : x.t == was.t && x.l > was.l), "pad order"); was = x; }
+            float area = 0; for (Key x : t.keys()) area += (x.r - x.l) * (x.b - x.t); same(16, t.keys().size()); check(area > (1080 - 12) * (t.b.height() - t.b.barHeight() - 14) * .99f, "gap in the pad"); }
+        // Floating letters can be switched off
+        for (boolean on : new boolean[] {true, false}) { t = new Tests(); t.b.previews = on; Key x = t.find(Key.TEXT, "g"); t.b.down(1, x.midX(), x.midY()); final int[] n = {0};
+            t.b.draw(new Pen() { public void box(float l, float tt, float r2, float b2, float o, int c) {} public void text(String z, float p1, float p2, float p3, int c, boolean s2) { if (z.equalsIgnoreCase("g")) n[0]++; } public float width(String z, float p1, boolean s2) { return 1; } public void icon(String p1, float x1, float y1, float s1, int c, boolean f1) {} public void clip(float l, float tt, float r2, float b2) {} public void unclip() {} });
+            same(on ? 2 : 1, n[0]); }
+        Set<String> digits = new HashSet<>(); t = new Tests(); t.b.digits = "8301725946"; t.b.open(Pages.PIN); for (Key k : t.keys()) if (k.kind == Key.TEXT && Character.isDigit(k.label.charAt(0))) digits.add(k.label); same(10, digits.size());
 
         // Random mashing never breaks it, and the text always matches what the keyboard believes
         Random q = new Random(7);

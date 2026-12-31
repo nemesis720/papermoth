@@ -20,10 +20,6 @@ final class Store {
     int size() { return Math.max(0, Math.min(3, p.getInt("size", 1))); }
     void size(int i) { p.edit().putInt("size", i).apply(); }
 
-    /** Vibration: 0 off, 1 light, 2 strong. */
-    int tap() { return Math.max(0, Math.min(2, p.getInt("tap", 2))); }
-    void tap(int i) { p.edit().putInt("tap", i).apply(); }
-
     List<String> words() {
         List<String> all = new ArrayList<String>(p.getStringSet("words", Collections.<String>emptySet()));
         Collections.sort(all, String.CASE_INSENSITIVE_ORDER);
