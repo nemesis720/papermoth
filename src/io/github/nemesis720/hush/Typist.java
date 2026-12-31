@@ -46,6 +46,9 @@ final class Typist {
     private boolean mine;                         // the next cursor news is about our own change
     private volatile int turn;                    // which word the search is for; older ones are dropped
     private boolean waiting;
+    /** A finished word the person put the cursor in, to swap for another. */
+    private String touched; private int left, right;
+    boolean wandered;                             // the cursor went somewhere by itself, not because of a key here
     /** Words the person changed back. Kept in memory only, and gone when Android closes the keyboard. */
     private final Set<String> leave = new HashSet<String>();
 
@@ -66,7 +69,9 @@ final class Typist {
 
     /** The cursor moved. composeEnd is where the unfinished word ends, or -1. */
     void moved(int start, int end, int composeEnd) {
+        wandered = false;
         if (ed == null) return;
+        if (touched != null) { touched = null; look(); }
         if (word.length() > 0) {
             if (start == composeEnd && end == composeEnd) return;
             // Late news from before the latest key says -1 too, so check the text itself.
@@ -74,8 +79,27 @@ final class Typist {
             ed.finish(); word.setLength(0); forget(); look();
         }
         boolean ours = mine && start == end; mine = false;
+        wandered = !ours && start == end;
         if (!handShift && !ours) autoShift();
     }
+
+    /** Offers other words for the one the cursor is in. Space leaves it alone; only a tap on the bar changes it. */
+    void peek() {
+        if (ed == null || raw || !suggest || word.length() > 0 || offer != null) return;
+        String b = ed.before(30), a = ed.after(30);
+        if (b == null) return;
+        if (a == null) a = "";
+        int i = b.length(), j = 0;
+        while (i > 0 && letter(b.charAt(i - 1))) i--;
+        while (j < a.length() && letter(a.charAt(j))) j++;
+        String w = b.substring(i) + a.substring(0, j);
+        if (w.length() < 2 || w.length() > 24 || i == 0 && b.length() == 30 || j == 30 || !Character.isLetter(w.charAt(0)) || !Character.isLetter(w.charAt(w.length() - 1))) return;
+        if (i > 0 && "@/_.0123456789".indexOf(b.charAt(i - 1)) >= 0 || j < a.length() && "@/_0123456789".indexOf(a.charAt(j)) >= 0) return;
+        touched = w; left = b.length() - i; right = j; look();
+    }
+    private static boolean letter(char c) { return Character.isLetter(c) || c == '\''; }
+    boolean peeking() { return touched != null && bar.size() == 3; }
+    void unpeek() { touched = null; look(); }
 
     // ---- keys
 
@@ -218,6 +242,10 @@ final class Typist {
         fresh();
         if (i >= bar.size() || bar.get(i).isEmpty()) return;
         String s = bar.get(i); boolean isNew = i == 0 && quoted;
+        if (touched != null) {
+            ed.replace(left, right, s); forget(); mine = true;
+            look(); offer = isNew && mayKeep ? s : null; autoShift(); return;
+        }
         ed.begin(); ed.commit(s + " "); ed.end();
         word.setLength(0); forget(); spaced = true;
         look(); offer = isNew && mayKeep ? s : null; autoShift();
@@ -246,7 +274,7 @@ final class Typist {
         return did;
     }
 
-    private void forget() { undoTyped = undoShown = null; spaced = false; }
+    private void forget() { undoTyped = undoShown = null; spaced = false; touched = null; }
 
     private void take(String w) {
         word.setLength(0);
@@ -276,7 +304,7 @@ final class Typist {
     /** Refreshes the bar for the current word. The search runs away from the screen, so a key never waits for it. */
     private void look() {
         final int now = ++turn; waiting = false;
-        if (!suggest || word.length() == 0) { show(new Answer()); return; }
+        if (!suggest || word.length() == 0 && touched == null) { show(new Answer()); return; }
         final Ask q = ask();
         if (worker == null) { show(answer(q)); return; }
         waiting = true;
@@ -288,11 +316,19 @@ final class Typist {
     /** Makes sure the bar belongs to the current word, before acting on it. */
     void fresh() { if (waiting) { turn++; waiting = false; show(answer(ask())); } }
 
-    private void show(Answer a) { bar.clear(); bar.addAll(a.bar); fixing = a.fixing; quoted = a.quoted; fix = a.fix; }
+    private void show(Answer a) { bar.clear(); bar.addAll(a.bar); fixing = a.fixing; quoted = a.quoted; fix = a.fix;
+        if (touched == null) return;
+        fixing = false;
+        if (bar.size() == 3 && (quoted ? bar.get(1) + bar.get(2) : bar.get(0) + bar.get(2)).isEmpty()) bar.clear();         // nothing to offer
+    }
 
     private Ask ask() {
-        Ask q = new Ask(); int n = word.length();
-        q.w = word.toString(); q.xs = java.util.Arrays.copyOf(xs, n); q.ys = java.util.Arrays.copyOf(ys, n); q.words = words; q.own = own; q.lock = shift == LOCK;
+        Ask q = new Ask();
+        if (touched != null) {
+            q.w = touched; q.xs = new float[touched.length()]; q.ys = new float[touched.length()];
+            for (int i = 0; i < touched.length(); i++) { float[] p = Words.place(Character.toLowerCase(touched.charAt(i))); q.xs[i] = p == null ? -9 : p[0]; q.ys[i] = p == null ? -9 : p[1]; }
+        } else { int n = word.length(); q.w = word.toString(); q.xs = java.util.Arrays.copyOf(xs, n); q.ys = java.util.Arrays.copyOf(ys, n); }
+        q.words = words; q.own = own; q.lock = shift == LOCK;
         q.may = correct && wantCorrect && !leave.contains(q.w.toLowerCase(Locale.ROOT));
         return q;
     }

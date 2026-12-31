@@ -15,6 +15,7 @@ public class Tests {
         public void finish() { from = -1; }
         public boolean resume(int n) { from = cur - n; return true; }
         public void delete(int n) { check(from < 0, "delete while composing"); n = Math.min(n, cur); t.delete(cur - n, cur); cur -= n; }
+        public void replace(int b, int a, String s) { from = -1; t.replace(cur - b, cur + a, s); cur += s.length() - b; }
         public void deleteKey() { if (cur > 0) t.deleteCharAt(--cur); }
         public String before(int n) { return t.substring(Math.max(0, cur - n), cur); }
         public String after(int n) { return t.substring(cur, Math.min(t.length(), cur + n)); }
@@ -48,7 +49,8 @@ public class Tests {
     @SuppressWarnings("unchecked") List<Key> keys() { try { java.lang.reflect.Field f = Board.class.getDeclaredField("keys"); f.setAccessible(true); return (List<Key>) f.get(b); } catch (Exception e) { throw new RuntimeException(e); } }
     Key find(int kind, String label) { for (Key k : keys()) if (k.kind == kind && (label == null || k.label.equals(label))) return k; return null; }
     void tap(Key k, float dx) { b.down(1, k.midX() + dx, k.midY()); phone.wait(60); b.up(1, k.midX() + dx, k.midY()); told(); phone.wait(90); }
-    void told() { ty.moved(box.cur, box.cur, box.from >= 0 ? box.cur : -1); }
+    void told() { b.moved(box.cur, box.cur, box.from >= 0 ? box.cur : -1); }
+    void place(int at) { box.finish(); box.cur = at; told(); phone.wait(600); }
     void hold(Key k, int ms) { b.down(1, k.midX(), k.midY()); phone.wait(ms); b.up(1, k.midX(), k.midY()); told(); phone.wait(90); }
     Tests type(String s) {
         for (char c : s.toCharArray()) {
@@ -161,6 +163,15 @@ public class Tests {
         t = new Tests().type("hello "); t.phone.wait(3000); check(t.phone.due.values().stream().allMatch(List::isEmpty), "still busy when nothing happens");
         String l0 = t.b.look(); Key kk = t.find(Key.TEXT, "k"); t.b.down(1, kk.midX(), kk.midY()); same(l0, t.b.look()); t.b.up(1, kk.midX(), kk.midY());
 
+        // Putting the cursor in a finished word offers others for it, in our own bar
+        t = new Tests().type("i feel that its good"); t.type(" "); t.place(13); check(t.ty.peeking(), "no offer"); int at = t.ty.bar.indexOf("it's"); check(at >= 0, "it's offered: " + t.ty.bar);
+        t.b.down(1, 300 * at + 60, 40); t.b.up(1, 300 * at + 60, 40); t.told(); same("I feel that it's good ", t.text()); same(16, t.box.cur); check(!t.ty.peeking(), "still offering");
+        t = new Tests().type("i feel that its good "); t.place(13); t.type("x"); same("I feel that ixts good ", t.text());                                    // typing goes in as usual
+        t = new Tests().type("i feel that its good "); t.place(15); t.type(" "); same("I feel that its  good ", t.text());                                    // space changes nothing
+        t = new Tests().type("i feel that its good "); t.place(13); t.b.down(1, 1050, 40); t.b.up(1, 1050, 40); check(!t.ty.peeking(), "closed"); same("I feel that its good ", t.text());
+        t = new Tests().type("hello "); t.phone.wait(500); check(!t.ty.peeking(), "offered after our own space");
+        t = new Tests(); t.ty.start(t.box, false, false, false, false, false); t.type("secret"); t.place(3); check(!t.ty.peeking(), "looked at a password");
+
         // Random mashing never breaks it, and the text always matches what the keyboard believes
         Random q = new Random(7);
         for (int run = 0; run < 60; run++) {
@@ -168,7 +179,7 @@ public class Tests {
             for (int k = 0; k < 250; k++) {
                 float x = q.nextFloat() * 1080, y = q.nextFloat() * t.b.height(); int id = q.nextInt(2);
                 t.b.down(id, x, y); t.phone.wait(q.nextInt(12) == 0 ? 700 : 40); if (q.nextInt(5) == 0) t.b.move(id, x + q.nextInt(300) - 150, y); t.b.up(id, x, y); t.told();
-                if (q.nextInt(30) == 0) { t.box.finish(); t.box.cur = q.nextInt(t.box.t.length() + 1); t.ty.moved(t.box.cur, t.box.cur, -1); }
+                if (q.nextInt(30) == 0) { t.box.finish(); t.box.cur = q.nextInt(t.box.t.length() + 1); t.b.moved(t.box.cur, t.box.cur, -1); }
             }
         }
         System.out.println(checks + " checks passed");

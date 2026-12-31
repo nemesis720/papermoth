@@ -22,12 +22,19 @@ An offline keyboard for Android that keeps your words to itself.
 - **No permissions at all.** Without the internet permission, Android stops an app from opening network connections.
 - **No learning.** Hush saves its settings and the words you choose to add, and nothing else. Recent emoji are forgotten when the keyboard closes.
 - **Password boxes** turn off suggestions and letter pop-ups, and block screenshots of the keys.
+- **Other spell checkers** are turned off while you use Hush, on Android 12 and later.
 - **Paste** is done by the app you are typing in. Hush never reads the clipboard.
 - **No backups.** Your words are left out of cloud backup and phone-to-phone transfer.
 
 `build.sh` stops if a permission appears, if the app contains code for the internet, clipboard, logs or files, or if anything outside `Store.java` saves data.
 
 #### Changes
+
+**0.5**
+
+- Put the cursor in a word to see other spellings in the bar
+- Turns off the phone's own spell checker while Hush is in use, on Android 12 and later. It belongs to another app, and could read what you type
+- Dialogs and messages in the settings use the theme's colours
 
 **0.4**
 

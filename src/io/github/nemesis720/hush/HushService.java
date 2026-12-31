@@ -125,7 +125,7 @@ public final class HushService extends InputMethodService implements Board.Host,
 
     @Override public void onUpdateSelection(int oldStart, int oldEnd, int start, int end, int from, int to) {
         super.onUpdateSelection(oldStart, oldEnd, start, end, from, to);
-        typist.moved(start, end, to); redraw();
+        board.moved(start, end, to);
     }
 
     private void enterKey(EditorInfo box) {
@@ -177,6 +177,10 @@ public final class HushService extends InputMethodService implements Board.Host,
     @Override public void compose(String s) { InputConnection c = ic(); if (c != null) c.setComposingText(s, 1); }
     @Override public void finish() { InputConnection c = ic(); if (c != null) c.finishComposingText(); }
     @Override public void delete(int n) { InputConnection c = ic(); if (c != null) c.deleteSurroundingText(n, 0); }
+    @Override public void replace(int before, int after, String s) {
+        InputConnection c = ic(); if (c == null) return;
+        c.beginBatchEdit(); c.finishComposingText(); c.deleteSurroundingText(before, after); c.commitText(s, 1); c.endBatchEdit();
+    }
     @Override public void deleteKey() { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL); }
     @Override public String before(int n) { InputConnection c = ic(); CharSequence s = c == null ? null : c.getTextBeforeCursor(n, 0); return s == null ? null : s.toString(); }
     @Override public String after(int n) { InputConnection c = ic(); CharSequence s = c == null ? null : c.getTextAfterCursor(n, 0); return s == null ? null : s.toString(); }

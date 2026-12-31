@@ -69,14 +69,16 @@ public final class SettingsActivity extends Activity {
         head("My words");
         say("Hush never learns by itself. Add names and slang here, or tap a new word in the bar above the keys, then Save.", 14, t.soft, false);
         final EditText add = field("Add a word", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS); add.setSingleLine(true); add.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        final TextView wrong = text("Use letters only, without spaces.", 14, t.accent, false); wrong.setPadding(px(4), px(8), 0, 0); wrong.setVisibility(View.GONE);
         add.setOnEditorActionListener(new TextView.OnEditorActionListener() { @Override public boolean onEditorAction(TextView v, int a, android.view.KeyEvent e) {
             String w = add.getText().toString().trim();
             boolean ok = !w.isEmpty() && w.length() < 25;
             for (int i = 0; i < w.length(); i++) ok &= Character.isLetter(w.charAt(i)) || w.charAt(i) == '\'' && i > 0;
-            if (ok) { store.add(w); add.setText(""); list(); } else if (!w.isEmpty()) add.setError("Use letters only, without spaces");
+            if (ok) { store.add(w); add.setText(""); list(); }
+            wrong.setVisibility(ok || w.isEmpty() ? View.GONE : View.VISIBLE);
             return true;
         } });
-        page.addView(add, gap(12));
+        page.addView(add, gap(12)); page.addView(wrong);
         words = new LinearLayout(this); words.setOrientation(LinearLayout.VERTICAL); page.addView(words, gap(6));
         list();
 
@@ -116,6 +118,12 @@ public final class SettingsActivity extends Activity {
         words.addView(clear);
     }
 
+    /** A text box without the phone's spell checker, whose pop-up ignores our colours and belongs to another app. */
+    private static final class Field extends EditText {
+        Field(Context c) { super(c); }
+        @Override public boolean isSuggestionsEnabled() { return false; }
+    }
+
     // ---- pieces
 
     private interface Pick { void to(int i); }
@@ -137,7 +145,7 @@ public final class SettingsActivity extends Activity {
         TextView v = text(s, 17, t.ink, true); v.setGravity(Gravity.CENTER); v.setMinHeight(px(54)); v.setBackground(shape(t.accent, 27)); v.setOnClickListener(go); page.addView(v, gap(20)); return v;
     }
     private EditText field(String hint, int type) {
-        EditText e = new EditText(this); e.setHint(hint); e.setHintTextColor(t.soft); e.setTextColor(t.text); e.setTextSize(17); e.setInputType(type);
+        EditText e = new Field(this); e.setHint(hint); e.setHintTextColor(t.soft); e.setTextColor(t.text); e.setTextSize(17); e.setInputType(type);
         GradientDrawable d = new GradientDrawable(); d.setColor(t.panel); d.setCornerRadius(px(14)); e.setBackground(d); e.setPadding(px(16), px(14), px(16), px(14)); return e;
     }
     private void pick(String[] names, int now, final Pick go) {

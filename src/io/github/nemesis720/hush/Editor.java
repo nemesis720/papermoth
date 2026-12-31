@@ -10,6 +10,8 @@ interface Editor {
     /** Takes up the last n characters as an unfinished word again. */
     boolean resume(int n);
     void delete(int before);
+    /** Swaps the text around the cursor. */
+    void replace(int before, int after, String s);
     void deleteKey();
     String before(int n);
     String after(int n);

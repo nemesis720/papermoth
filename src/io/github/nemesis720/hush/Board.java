@@ -100,12 +100,21 @@ final class Board {
 
     private void show(int p) { page = p; symbolTyped = false; layout(); host.redraw(); }
 
+    /** News of the cursor. When it settles in a word, the bar offers others for it. */
+    void moved(int start, int end, int composeEnd) {
+        typist.moved(start, end, composeEnd);
+        host.cancel(peek);
+        if (typist.wandered && page != Pages.FACES) host.later(peek, 200);
+        host.redraw();
+    }
+    private final Runnable peek = new Runnable() { @Override public void run() { typist.peek(); host.redraw(); } };
+
     // ---- fingers
 
     private Finger finger(int id) { for (Finger f : fingers) if (f.id == id) return f; return null; }
 
     /** Forgets every finger without typing anything. */
-    void lift() { for (Finger f : fingers) stop(f); fingers.clear(); fades.clear(); host.cancel(coast); host.cancel(fading); host.redraw(); }
+    void lift() { for (Finger f : fingers) stop(f); fingers.clear(); fades.clear(); host.cancel(coast); host.cancel(fading); host.cancel(peek); host.redraw(); }
 
     private void stop(Finger f) { if (f.timer != null) host.cancel(f.timer); f.timer = null; }
 
@@ -257,16 +266,19 @@ final class Board {
         if (page == Pages.FACES) return starts.isEmpty() ? 99 : Math.min(starts.size() - 1, (int) (x / (width / starts.size())));
         if (secret) return x > width - 52 * dp ? 9 : 99;
         if (typist.offer != null) return x > width - 52 * dp ? 8 : 0;
-        if (typist.bar.size() == 3) return Math.min(2, (int) (x / (width / 3)));
+        if (typist.peeking() && x > width - 52 * dp) return 8;
+        if (typist.bar.size() == 3) return Math.min(2, (int) (x / (words() / 3)));
         return x > width - 52 * dp ? 9 : x < 4 * 52 * dp && resting() ? 4 + (int) (x / (52 * dp)) : 99;
     }
+
+    private float words() { return typist.peeking() ? width - 52 * dp : width; }
 
     private void tapBar(int s) {
         if (s == 99) return;
         if (page == Pages.FACES) { scroll = 0; scrollBy(starts.get(s) * cell()); return; }
         if (s == 9) { host.settings(); return; }
         if (!secret && typist.offer != null) { if (s == 0) typist.keep(); else typist.offer = null; return; }
-        if (!secret && typist.bar.size() == 3) { if (s < 3 && !typist.bar.get(s).isEmpty()) typist.pick(s); return; }
+        if (!secret && typist.bar.size() == 3) { if (s == 8) typist.unpeek(); else if (s < 3 && !typist.bar.get(s).isEmpty()) typist.pick(s); return; }
         if (s >= 4) { typist.release(); host.edit(s - 4); }
     }
 
@@ -328,7 +340,7 @@ final class Board {
             if (s == 9) return "Hush settings";
             if (secret) return "Private box";
             if (typist.offer != null) return s == 0 ? "Save " + typist.offer + " to your words" : "Don't save";
-            if (typist.bar.size() == 3) return typist.bar.get(s);
+            if (typist.bar.size() == 3) return s == 8 ? "Close suggestions" : typist.bar.get(s);
             return s == 4 ? "Select all" : s == 5 ? "Cut" : s == 6 ? "Copy" : s == 7 ? "Paste" : null;
         }
         if (page == Pages.FACES && y < faceBottom()) return faceAt(x, y);
@@ -438,7 +450,8 @@ final class Board {
             return;
         }
         if (!secret && typist.bar.size() == 3) {
-            float w = width / 3;
+            float w = words() / 3;
+            if (typist.peeking()) p.icon(Icons.CLOSE, width - 26 * dp, y, 20 * dp, theme.soft, false);
             for (int i = 0; i < 3; i++) {
                 String s = typist.bar.get(i);
                 if (touched(i) && !s.isEmpty()) p.box(i * w + 4 * dp, 4 * dp, (i + 1) * w - 4 * dp, h - 4 * dp, 9 * dp, theme.panel);
