@@ -1,0 +1,47 @@
+### Hush
+
+An offline keyboard for Android that keeps your words to itself.
+
+380 KB · Android 8.0 or later · no permissions · no internet · no ads or tracking · no third-party libraries
+
+![Hush in its four themes](docs/preview.png)
+
+*Drawn from the app's own layout code by `tools/preview.sh`.*
+
+#### Features
+
+- English suggestions and autocorrect that allow for where your finger landed; backspace right after a fix undoes it
+- Your own word list, which grows only when you add a word
+- Emoji, symbols, accents, and number, phone and PIN pads
+- Slide along the space bar to move the cursor; hold it to change keyboard
+- Select all, cut, copy and paste buttons
+- Four themes shared with [Gust](https://github.com/nemesis720/Gust), three key sizes, optional number row
+
+#### Privacy
+
+- **No permissions at all.** Without the internet permission, Android stops an app from opening network connections.
+- **No learning.** Hush saves its settings and the words you choose to add, and nothing else. Recent emoji are forgotten when the keyboard closes.
+- **Password boxes** turn off suggestions and letter pop-ups, and block screenshots of the keys.
+- **Paste** is done by the app you are typing in. Hush never reads the clipboard.
+- **No backups.** Your words are left out of cloud backup and phone-to-phone transfer.
+
+`build.sh` stops if a permission appears, if the app contains code for the internet, clipboard, logs or files, or if anything outside `Store.java` saves data.
+
+#### Not included yet
+
+Swipe typing, voice typing, next-word suggestions, and languages other than English.
+
+#### Build
+
+On Ubuntu 24.04:
+
+```sh
+sudo apt install aapt apksigner zipalign android-framework-res dalvik-exchange libandroid-23-java default-jdk zip
+./build.sh
+```
+
+This runs the tests and makes `hush.apk`, signed with a throwaway test key. Set `KEYSTORE` and `KEYSTORE_PASSWORD` to use your own.
+
+#### Licence
+
+[GPL-3.0](LICENSE). `assets/words.txt` is made by `tools/words.py` from [wordfreq](https://github.com/rspeer/wordfreq) data ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) and [SCOWL](http://wordlist.aspell.net/), with [naughty-words](https://github.com/LDNOOBW/naughty-words-js) (CC BY 4.0) used to keep rude words out of suggestions. `assets/emoji.txt` comes from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) (MIT).

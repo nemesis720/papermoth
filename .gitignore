@@ -1,0 +1,7 @@
+out/
+hush.apk
+*.jks
+*.keystore
+*signing-key*
+*.apk.idsig
+__pycache__/
