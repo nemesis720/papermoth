@@ -82,6 +82,10 @@ sudo apt install aapt apksigner zipalign android-framework-res dalvik-exchange l
 
 This runs the tests and makes `hush.apk`, signed with a throwaway test key. Set `KEYSTORE` and `KEYSTORE_PASSWORD` to use your own.
 
+#### Acknowledgement
+
+The developer acknowledges the usage of Claude code for coding assistance.
+
 #### Licence
 
 [GPL-3.0](LICENSE). `data/words.txt` is made by `tools/words.py` from [wordfreq](https://github.com/rspeer/wordfreq) data ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) and [SCOWL](http://wordlist.aspell.net/), with [naughty-words](https://github.com/LDNOOBW/naughty-words-js) (CC BY 4.0) used to keep rude words out of suggestions. `assets/emoji.txt` comes from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) (MIT).
