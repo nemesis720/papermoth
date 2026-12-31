@@ -8,7 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Everything Hush saves: its settings, and the words the person chose to add. Nothing else in the app writes to storage. */
+/** Everything PaperMoth saves: its settings, and the words the person chose to add. Nothing else in the app writes to storage. */
 final class Store {
     final SharedPreferences p;
     Store(Context c) { p = c.getSharedPreferences("hush", 0); }

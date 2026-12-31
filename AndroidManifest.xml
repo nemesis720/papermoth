@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- No uses-permission lines at all. build.sh fails if one ever appears. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.nemesis720.hush"
-    android:versionCode="5" android:versionName="0.5">
+    android:versionCode="6" android:versionName="0.6">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
-    <application android:label="Hush" android:icon="@mipmap/icon" android:theme="@style/App"
+    <application android:label="PaperMoth" android:icon="@mipmap/icon" android:theme="@style/App"
         android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/no_backup">
         <activity android:name=".SettingsActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -12,7 +12,7 @@
             </intent-filter>
         </activity>
         <!-- Only Android itself may connect to the keyboard -->
-        <service android:name=".HushService" android:exported="true" android:label="Hush" android:permission="android.permission.BIND_INPUT_METHOD">
+        <service android:name=".HushService" android:exported="true" android:label="PaperMoth" android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
             <meta-data android:name="android.view.im" android:resource="@xml/method" />
         </service>

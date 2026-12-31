@@ -1,10 +1,12 @@
-### Hush
+### PaperMoth
+
+<p><img src="docs/icon.svg" width="96" alt="PaperMoth icon: a folded paper moth"></p>
 
 An offline keyboard for Android that keeps your words to itself.
 
 330 KB · Android 8.0 or later · no permissions · no internet · no ads or tracking · no third-party libraries
 
-![Hush in its four themes](docs/preview.png)
+![PaperMoth in its four themes](docs/preview.png)
 
 *Drawn from the app's own layout code by `tools/preview.sh`.*
 
@@ -15,25 +17,29 @@ An offline keyboard for Android that keeps your words to itself.
 - Emoji, symbols, accents, and number, phone and PIN pads
 - Slide along the space bar to move the cursor; hold it to change keyboard
 - Select all, cut, copy and paste buttons
-- Four themes shared with [Gust](https://github.com/nemesis720/Gust), four key sizes, optional number row
+- Four themes shared with [PaperWren](https://github.com/nemesis720/Gust), four key sizes, optional number row
 
 #### Privacy
 
 - **No permissions at all.** Without the internet permission, Android stops an app from opening network connections.
-- **No learning.** Hush saves its settings and the words you choose to add, and nothing else. Recent emoji are forgotten when the keyboard closes.
+- **No learning.** PaperMoth saves its settings and the words you choose to add, and nothing else. Recent emoji are forgotten when the keyboard closes.
 - **Password boxes** turn off suggestions and letter pop-ups, and block screenshots of the keys.
-- **Other spell checkers** are turned off while you use Hush, on Android 12 and later.
-- **Paste** is done by the app you are typing in. Hush never reads the clipboard.
+- **Other spell checkers** are turned off while you use PaperMoth, on Android 12 and later.
+- **Paste** is done by the app you are typing in. PaperMoth never reads the clipboard.
 - **No backups.** Your words are left out of cloud backup and phone-to-phone transfer.
 
 `build.sh` stops if a permission appears, if the app contains code for the internet, clipboard, logs or files, or if anything outside `Store.java` saves data.
 
 #### Changes
 
+**0.6**
+
+- New name and icon: Hush is now PaperMoth. It installs over Hush and keeps your settings and words
+
 **0.5**
 
 - Put the cursor in a word to see other spellings in the bar
-- Turns off the phone's own spell checker while Hush is in use, on Android 12 and later. It belongs to another app, and could read what you type
+- Turns off the phone's own spell checker while PaperMoth is in use, on Android 12 and later. It belongs to another app, and could read what you type
 - Dialogs and messages in the settings use the theme's colours
 
 **0.4**
@@ -55,7 +61,7 @@ An offline keyboard for Android that keeps your words to itself.
 - Bigger keys: the old Large is now Medium, with two sizes above it
 - Taps that land low or drift slightly now hit the key you meant
 - Mixing up the PIN pad is clearly labelled and off by default
-- Fixed the settings page asking you to switch to Hush again after changing the look
+- Fixed the settings page asking you to switch to PaperMoth again after changing the look
 
 **0.1**
 

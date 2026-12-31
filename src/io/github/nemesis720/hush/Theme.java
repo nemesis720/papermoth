@@ -1,6 +1,6 @@
 package io.github.nemesis720.hush;
 
-/** The same four looks as Gust, so the apps match. */
+/** The same four looks as PaperWren, so the apps match. */
 final class Theme {
     final String name;
     final int style, ink, panel, text, soft, accent;       // background, keys, letters, quiet text, highlights

@@ -337,7 +337,7 @@ final class Board {
         if (y < barHeight()) {
             int s = slot(x);
             if (page == Pages.FACES) return s == 99 ? null : (String) lines.get(starts.get(s));
-            if (s == 9) return "Hush settings";
+            if (s == 9) return "PaperMoth settings";
             if (secret) return "Private box";
             if (typist.offer != null) return s == 0 ? "Save " + typist.offer + " to your words" : "Don't save";
             if (typist.bar.size() == 3) return s == 8 ? "Close suggestions" : typist.bar.get(s);

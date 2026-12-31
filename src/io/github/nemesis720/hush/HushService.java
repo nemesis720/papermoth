@@ -162,7 +162,7 @@ public final class HushService extends InputMethodService implements Board.Host,
     @Override public long now() { return SystemClock.uptimeMillis(); }
     @Override public void settings() { requestHideSelf(0); startActivity(new Intent(this, SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
     @Override public void switcher() { ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker(); }
-    /** The app does the copying and pasting. Hush never sees the clipboard. */
+    /** The app does the copying and pasting. PaperMoth never sees the clipboard. */
     @Override public void edit(int what) {
         InputConnection c = getCurrentInputConnection();
         if (c != null) c.performContextMenuAction(new int[] {android.R.id.selectAll, android.R.id.cut, android.R.id.copy, android.R.id.paste}[what]);

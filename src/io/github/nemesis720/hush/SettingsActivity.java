@@ -27,7 +27,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import java.util.List;
 
-/** Turning Hush on, how it looks and behaves, and the person's own words. */
+/** Turning PaperMoth on, how it looks and behaves, and the person's own words. */
 public final class SettingsActivity extends Activity {
     private Store store; private Theme t;
     private LinearLayout page, words;
@@ -43,12 +43,12 @@ public final class SettingsActivity extends Activity {
         page.setFocusableInTouchMode(true); page.requestFocus();
         s.setId(1);                               // keeps its place when the look changes
 
-        TextView title = say("Hush", 34, t.text, true); title.setPadding(0, 0, 0, px(4));
+        TextView title = say("PaperMoth", 34, t.text, true); title.setPadding(0, 0, 0, px(4));
         say("A keyboard that keeps your words to itself.", 16, t.soft, false);
 
-        one = button("1.  Turn on Hush", new View.OnClickListener() { @Override public void onClick(View v) { startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)); } });
-        two = button("2.  Switch to Hush", new View.OnClickListener() { @Override public void onClick(View v) { imm().showInputMethodPicker(); } });
-        ready = say("Hush is your keyboard.", 16, t.accent, true);
+        one = button("1.  Turn on PaperMoth", new View.OnClickListener() { @Override public void onClick(View v) { startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)); } });
+        two = button("2.  Switch to PaperMoth", new View.OnClickListener() { @Override public void onClick(View v) { imm().showInputMethodPicker(); } });
+        ready = say("PaperMoth is your keyboard.", 16, t.accent, true);
         EditText test = field("Try it here", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
         test.setSaveEnabled(false); page.addView(test, gap(14));
 
@@ -67,7 +67,7 @@ public final class SettingsActivity extends Activity {
         toggle("shufflePins", false, "Mix up the PIN pad", "Puts 0 to 9 in a new order for every PIN, so nobody can guess it from your finger. Leave off for the normal order.");
 
         head("My words");
-        say("Hush never learns by itself. Add names and slang here, or tap a new word in the bar above the keys, then Save.", 14, t.soft, false);
+        say("PaperMoth never learns by itself. Add names and slang here, or tap a new word in the bar above the keys, then Save.", 14, t.soft, false);
         final EditText add = field("Add a word", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS); add.setSingleLine(true); add.setImeOptions(EditorInfo.IME_ACTION_DONE);
         final TextView wrong = text("Use letters only, without spaces.", 14, t.accent, false); wrong.setPadding(px(4), px(8), 0, 0); wrong.setVisibility(View.GONE);
         add.setOnEditorActionListener(new TextView.OnEditorActionListener() { @Override public boolean onEditorAction(TextView v, int a, android.view.KeyEvent e) {
@@ -83,7 +83,7 @@ public final class SettingsActivity extends Activity {
         list();
 
         head("Privacy");
-        say("Hush asks Android for no permissions, so Android stops it from opening internet connections. It saves only these settings and the words you add. Uninstalling it deletes both.", 14, t.soft, false);
+        say("PaperMoth asks Android for no permissions, so Android stops it from opening internet connections. It saves only these settings and the words you add. Uninstalling it deletes both.", 14, t.soft, false);
         status();
     }
 
