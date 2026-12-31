@@ -1,7 +1,5 @@
 ### PaperMoth
 
-<p><img src="docs/icon.svg" width="96" alt="PaperMoth icon: a folded paper moth"></p>
-
 An offline keyboard for Android that keeps your words to itself.
 
 330 KB · Android 8.0 or later · no permissions · no internet · no ads or tracking · no third-party libraries
