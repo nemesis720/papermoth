@@ -18,8 +18,10 @@ import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
+import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,12 +29,15 @@ import java.util.Collections;
 import java.util.Currency;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** The keyboard as Android sees it: connects the board to the text box in the app being used. */
 public final class HushService extends InputMethodService implements Board.Host, Editor, Typist.Keeper, SharedPreferences.OnSharedPreferenceChangeListener {
     private final Handler hand = new Handler(Looper.getMainLooper());
     private final Typist typist = new Typist(this);
     private final Board board = new Board(typist, this);
+    private final ExecutorService side = Executors.newSingleThreadExecutor();      // word searches
     private Store store;
     private View view;
     private static Words shared;                                // read once, kept while the keyboard is running
@@ -44,18 +49,18 @@ public final class HushService extends InputMethodService implements Board.Host,
         choices(); load();
     }
 
-    @Override public void onDestroy() { store.p.unregisterOnSharedPreferenceChangeListener(this); hand.removeCallbacksAndMessages(null); super.onDestroy(); }
+    @Override public void onDestroy() { store.p.unregisterOnSharedPreferenceChangeListener(this); typist.stop(); side.shutdown(); hand.removeCallbacksAndMessages(null); super.onDestroy(); }
 
     private void load() {
         if (shared != null && faces != null) { typist.words = shared; board.emoji(names, faces); return; }
         final AssetManager files = getAssets();
         new Thread(new Runnable() { @Override public void run() {
-            final Words w = new Words(); final List<String> n = new ArrayList<String>(); final List<List<String>> f = new ArrayList<List<String>>();
+            final Words w; final List<String> n = new ArrayList<String>(); final List<List<String>> f = new ArrayList<List<String>>();
             try {
-                BufferedReader r = new BufferedReader(new InputStreamReader(files.open("words.txt"), "UTF-8"), 1 << 16);
-                for (String s; (s = r.readLine()) != null; ) w.line(s);
-                r.close();
-                r = new BufferedReader(new InputStreamReader(files.open("emoji.txt"), "UTF-8"));
+                InputStream in = new BufferedInputStream(files.open("words.bin"), 1 << 16);
+                w = Words.read(in); in.close();
+                hand.post(new Runnable() { @Override public void run() { shared = w; typist.words = w; } });
+                BufferedReader r = new BufferedReader(new InputStreamReader(files.open("emoji.txt"), "UTF-8"));
                 Paint p = new Paint();
                 for (String s; (s = r.readLine()) != null; ) {
                     if (s.startsWith("#") && s.length() > 2 && Character.isLetter(s.charAt(1))) { n.add(s.substring(1)); continue; }
@@ -65,7 +70,7 @@ public final class HushService extends InputMethodService implements Board.Host,
                 }
                 r.close();
             } catch (IOException e) { return; }                                          // typing still works without them
-            hand.post(new Runnable() { @Override public void run() { shared = w; names = n; faces = f; typist.words = w; board.emoji(n, f); } });
+            hand.post(new Runnable() { @Override public void run() { names = n; faces = f; board.emoji(n, f); } });
         } }, "words").start();
     }
 
@@ -110,6 +115,7 @@ public final class HushService extends InputMethodService implements Board.Host,
         if (getWindow() != null && getWindow().getWindow() != null)
             getWindow().getWindow().setFlags(secret ? WindowManager.LayoutParams.FLAG_SECURE : 0, WindowManager.LayoutParams.FLAG_SECURE);
         typist.mayKeep = (box.imeOptions & 0x1000000) == 0;        // IME_FLAG_NO_PERSONALIZED_LEARNING, such as private tabs
+        typist.sentences = (box.inputType & (InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)) == 0;
         typist.start(this, words, words && (box.inputType & InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE) == 0, text && !secret && !mail && !web, words, raw);
         int home = pin ? Pages.PIN : kind == InputType.TYPE_CLASS_PHONE ? Pages.PHONE : kind == InputType.TYPE_CLASS_NUMBER || kind == InputType.TYPE_CLASS_DATETIME ? Pages.NUMBER : Pages.LETTERS;
         if (again) board.reopen(home); else board.open(home);
@@ -148,7 +154,11 @@ public final class HushService extends InputMethodService implements Board.Host,
     @Override public void redraw() { if (view != null) view.invalidate(); }
     @Override public void resize() { if (view != null) { view.requestLayout(); view.invalidate(); } }
     @Override public void later(Runnable r, long ms) { hand.postDelayed(r, ms); }
-    @Override public void cancel(Runnable r) { hand.removeCallbacks(r); }
+    @Override public void cancel(Runnable r) { hand.removeCallbacks(r); if (view != null) view.removeCallbacks(r); }
+    @Override public void frame(Runnable r) { if (view != null && view.isAttachedToWindow()) view.postOnAnimation(r); }
+    @Override public void think(final Runnable away, final Runnable then) {
+        if (!side.isShutdown()) side.execute(new Runnable() { @Override public void run() { away.run(); hand.post(then); } });
+    }
     @Override public long now() { return SystemClock.uptimeMillis(); }
     @Override public void settings() { requestHideSelf(0); startActivity(new Intent(this, SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
     @Override public void switcher() { ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker(); }

@@ -7,8 +7,13 @@ cd "$(dirname "$0")"; rm -rf out hush.apk; mkdir -p out/{gen,classes,tests}
 SDK=/usr/lib/android-sdk/platforms/android-23/android.jar
 FRAMEWORK=$(find /usr/share -name framework-res.apk | head -1)
 aapt2 compile --dir res -o out/res.zip
-aapt2 link -o out/raw.apk -I "$FRAMEWORK" --manifest AndroidManifest.xml -A assets --java out/gen out/res.zip
+cp -r assets out/assets
+# aapt2 makes R.java, the app is compiled, then the word list is packed and added
+aapt2 link -o out/raw.apk -I "$FRAMEWORK" --manifest AndroidManifest.xml --java out/gen out/res.zip
 javac -nowarn -Xlint:-options -encoding UTF-8 -source 8 -target 8 -proc:none -bootclasspath "$SDK" -d out/classes $(find src out/gen -name '*.java')
+javac -nowarn -cp out/classes -d out/tests tools/Pack.java
+java -cp out/tests:out/classes io.github.nemesis720.hush.Pack data/words.txt out/assets/words.bin
+(cd out && zip -qr raw.apk assets)
 javac -nowarn -encoding UTF-8 -cp out/classes -d out/tests tests/Tests.java
 java -cp out/tests:out/classes io.github.nemesis720.hush.Tests
 dalvik-exchange --dex --min-sdk-version=26 --output=out/classes.dex out/classes

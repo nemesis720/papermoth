@@ -10,6 +10,8 @@ final class Board {
     interface Host {
         void redraw(); void resize();
         void later(Runnable r, long ms); void cancel(Runnable r);
+        void frame(Runnable r);                         // just before the next frame is drawn
+        void think(Runnable away, Runnable then);
         void edit(int what); void settings(); void switcher();
         long now();
     }
@@ -46,15 +48,39 @@ final class Board {
     private final List<Integer> starts = new ArrayList<Integer>();
     private int columns = 8; private float scroll, speed;
 
-    Board(Typist typist, Host host) { this.typist = typist; this.host = host; }
+    // Movement
+    private static final int FADE = 110, LINGER = 60, REST = 900;
+    private static final class Fade { Key key; long from; boolean letter; }
+    private final List<Fade> fades = new ArrayList<Fade>();
+    private long lastKey = -REST, coasted;
+    private String shape = "";
+    private final Runnable paint = new Runnable() { @Override public void run() { host.redraw(); } };
+    private final Runnable fading = new Runnable() { @Override public void run() {
+        for (int i = fades.size() - 1; i >= 0; i--) if (host.now() - fades.get(i).from >= FADE) fades.remove(i);
+        host.redraw();
+        if (!fades.isEmpty()) host.frame(this);
+    } };
+
+    Board(Typist typist, final Host host) {
+        this.typist = typist; this.host = host;
+        typist.worker = new Typist.Worker() { @Override public void run(Runnable away, final Runnable then) {
+            host.think(away, new Runnable() { @Override public void run() { then.run(); host.redraw(); } });
+        } };
+    }
 
     // ---- setting up
 
     /** A text box asks for the keyboard again after every message in some chats, so stay on the emoji if they were open. */
-    void reopen(int home) { if (this.home == home) { layout(); host.resize(); } else open(home); }
+    void reopen(int home) { if (this.home == home) { layout(); fit(); } else open(home); }
+
+    /** Asks for a new size only when it really changed. Doing it for every text box makes the whole app underneath jump. */
+    private void fit() {
+        String now = (home == Pages.LETTERS && numberRow) + " " + scale;
+        if (now.equals(shape) && width > 0) host.redraw(); else { shape = now; host.resize(); }
+    }
 
     void open(int home) {
-        lift(); this.home = page = home; symbolTyped = false; layout(); host.resize();
+        lift(); this.home = page = home; symbolTyped = false; layout(); fit();
     }
 
     void size(float width, float dp, boolean wide) {
@@ -65,6 +91,7 @@ final class Board {
     float height() { return barHeight() + Pages.height(home, numberRow, row) + 5 * dp; }
 
     private void layout() {
+        fades.clear();
         if (width == 0) return;
         float full = Pages.height(home, numberRow, row), rows = page == Pages.LETTERS && numberRow ? 4.82f : 4;
         if (page == Pages.FACES) { faces(); keys = new ArrayList<Key>(); faceKeys(); return; }
@@ -78,7 +105,7 @@ final class Board {
     private Finger finger(int id) { for (Finger f : fingers) if (f.id == id) return f; return null; }
 
     /** Forgets every finger without typing anything. */
-    void lift() { for (Finger f : fingers) stop(f); fingers.clear(); host.cancel(coast); host.redraw(); }
+    void lift() { for (Finger f : fingers) stop(f); fingers.clear(); fades.clear(); host.cancel(coast); host.cancel(fading); host.redraw(); }
 
     private void stop(Finger f) { if (f.timer != null) host.cancel(f.timer); f.timer = null; }
 
@@ -98,7 +125,7 @@ final class Board {
         final Finger f = new Finger(); f.id = id; f.x = f.x0 = x; f.y = f.y0 = y; f.at = host.now();
         fingers.add(f);
         host.cancel(coast);
-        if (y < barHeight()) { f.slot = slot(x); host.redraw(); return; }
+        if (y < barHeight()) { typist.fresh(); f.slot = slot(x); host.redraw(); return; }
         if (page == Pages.FACES && y < faceBottom()) { f.face = true; host.redraw(); return; }
         f.key = hit(x, y);
         if (f.key == null) return;
@@ -119,6 +146,7 @@ final class Board {
                 if (!typist.backspace()) break;
                 f.timer = new Runnable() { @Override public void run() {
                     f.steps++;
+                    typed();
                     if (f.steps < 18) typist.backspace(); else typist.backspaceWord();
                     host.redraw(); host.later(this, f.steps < 18 ? 55 : 170);
                 } };
@@ -182,16 +210,25 @@ final class Board {
 
     private void release(Finger f) {
         stop(f); fingers.remove(f);
+        if (f.key != null) {
+            Fade g = new Fade(); g.key = f.key; g.from = host.now(); g.letter = f.choices == null && f.key.kind == Key.TEXT;
+            fades.add(g); host.cancel(fading); host.frame(fading);
+        }
         if (f.slot >= 0) { if (f.y < barHeight() * 1.6f && slot(f.x) == f.slot) tapBar(f.slot); }
         else if (f.face) {
-            if (f.scrolling) { if (host.now() - f.at > 60) speed = 0; if (Math.abs(speed) > .1f) host.later(coast, 16); }
+            if (f.scrolling) { if (host.now() - f.at > 60) speed = 0; if (Math.abs(speed) > .1f) { coasted = host.now(); host.frame(coast); } }
             else { String e = faceAt(f.x, f.y); if (e != null) { typist.insert(e); recent.remove(e); recent.add(0, e); if (recent.size() > 24) recent.remove(24); } }
         } else if (f.key != null) tap(f);
         host.redraw();
     }
 
+    /** The editing buttons wait until typing pauses, so the bar doesn't flicker between words. */
+    private void typed() { lastKey = host.now(); host.cancel(paint); host.later(paint, REST + 1); }
+    private boolean resting() { return host.now() - lastKey > REST; }
+
     private void tap(Finger f) {
         Key k = f.key;
+        if (k.kind == Key.TEXT || k.kind == Key.SPACE || k.kind == Key.BACK) typed();
         switch (k.kind) {
             case Key.TEXT:
                 String s = f.choices != null ? f.choices[f.choice] : k.label;
@@ -221,7 +258,7 @@ final class Board {
         if (secret) return x > width - 52 * dp ? 9 : 99;
         if (typist.offer != null) return x > width - 52 * dp ? 8 : 0;
         if (typist.bar.size() == 3) return Math.min(2, (int) (x / (width / 3)));
-        return x > width - 52 * dp ? 9 : x < 4 * 52 * dp ? 4 + (int) (x / (52 * dp)) : 99;
+        return x > width - 52 * dp ? 9 : x < 4 * 52 * dp && resting() ? 4 + (int) (x / (52 * dp)) : 99;
     }
 
     private void tapBar(int s) {
@@ -269,8 +306,9 @@ final class Board {
     }
 
     private final Runnable coast = new Runnable() { @Override public void run() {
-        float was = scroll; scrollBy(speed * 16); speed *= .95f; host.redraw();
-        if (Math.abs(speed) > .02f && scroll != was) host.later(this, 16);
+        long now = host.now(); float dt = Math.min(50, now - coasted), was = scroll; coasted = now;
+        scrollBy(speed * dt); speed *= (float) Math.exp(-dt / 325); host.redraw();
+        if (Math.abs(speed) > .02f && (scroll != was || dt == 0)) host.frame(this);
     } };
 
     private String faceAt(float x, float y) {
@@ -307,27 +345,48 @@ final class Board {
 
     void draw(Pen p) {
         if (width == 0) return;
-        p.box(0, 0, width, height() + 400 * dp, 0, theme.ink);
+        drawStill(p); drawLive(p);
+    }
+
+    /** Everything drawStill depends on. While this stays the same, its picture can be reused. */
+    String look() { return width + " " + row + " " + home + " " + page + " " + numberRow + " " + box + " " + money + " " + digits + " " + theme.style + " " + typist.shift + " " + enterText + " " + enterIcon; }
+
+    /** The background and the keys, untouched. */
+    void drawStill(Pen p) {
+        p.box(0, 0, width, height(), 0, theme.ink);
+        for (Key k : keys) drawKey(p, k, 0);
+    }
+
+    /** What changes while typing: the bar, touched keys, floating letters and emoji. */
+    void drawLive(Pen p) {
+        if (width == 0) return;
         drawBar(p);
         if (page == Pages.FACES) drawFaces(p);
-        for (Key k : keys) drawKey(p, k);
+        long now = host.now();
+        for (Fade g : fades) if (!pressed(g.key)) drawKey(p, g.key, Math.max(0, 1 - (now - g.from) / (float) FADE));
+        for (Key k : keys) if (pressed(k)) drawKey(p, k, 1);
+        for (Fade g : fades) if (g.letter && now - g.from < LINGER) floating(p, g.key);
         for (Finger f : fingers) if (f.key != null && f.key.kind == Key.TEXT) {
             if (f.choices != null) drawMenu(p, f);
-            else if (previews && !secret && home < Pages.NUMBER) {
-                float w = Math.max(f.key.r - f.key.l, 40 * dp) + 6 * dp, x = Math.max(w / 2 + 2 * dp, Math.min(width - w / 2 - 2 * dp, f.key.midX())), b = f.key.t + 2 * dp;
-                p.box(x - w / 2, b - 50 * dp, x + w / 2, b, 12 * dp, Theme.mix(theme.panel, theme.text, .16f));
-                p.text(cased(f.key.label), x, b - 25 * dp, 27 * dp, theme.text, false);
-            }
+            else floating(p, f.key);
         }
+    }
+
+    private void floating(Pen p, Key k) {
+        if (!previews || secret || home >= Pages.NUMBER) return;
+        float w = Math.max(k.r - k.l, 40 * dp) + 6 * dp, x = Math.max(w / 2 + 2 * dp, Math.min(width - w / 2 - 2 * dp, k.midX())), b = k.t + 2 * dp;
+        p.box(x - w / 2, b - 50 * dp, x + w / 2, b, 12 * dp, Theme.mix(theme.panel, theme.text, .16f));
+        p.text(cased(k.label), x, b - 25 * dp, 27 * dp, theme.text, false);
     }
 
     private String cased(String s) { return typist.shift != Typist.OFF && s.length() == 1 ? s.toUpperCase(java.util.Locale.ROOT) : s; }
 
-    private void drawKey(Pen p, Key k) {
+    /** touch: 1 under a finger, fading to 0 after it lifts. */
+    private void drawKey(Pen p, Key k, float touch) {
         float gx = 2 * dp, gy = Math.min(3.5f * dp, row * .08f), x = k.midX(), y = k.midY();
-        boolean down = pressed(k), strong = k.kind == Key.ENTER || k.kind == Key.SHIFT && typist.shift != Typist.OFF;
+        boolean strong = k.kind == Key.ENTER || k.kind == Key.SHIFT && typist.shift != Typist.OFF;
         int face = strong ? theme.accent : k.kind == Key.TEXT || k.kind == Key.SPACE ? theme.panel : Theme.mix(theme.ink, theme.panel, .5f);
-        if (down) face = Theme.mix(face, strong ? theme.ink : theme.text, .18f);
+        if (touch > 0) face = Theme.mix(face, strong ? theme.ink : theme.text, .18f * touch);
         int ink = strong ? theme.ink : k.kind == Key.TEXT ? theme.text : theme.soft;
         p.box(k.l + gx, k.t + gy, k.r - gx, k.b - gy, 9 * dp, face);
         float letter = Math.min((14 + 10 * big) * dp, row * .44f), icon = Math.min((12 + 11 * big) * dp, row * .46f);
@@ -395,6 +454,7 @@ final class Board {
             String s = "Private box: suggestions off"; p.text(s, 44 * dp + p.width(s, 14 * dp, false) / 2, y, 14 * dp, theme.soft, false);
             return;
         }
+        if (!resting()) return;
         String[] tools = {Icons.ALL, Icons.CUT, Icons.COPY, Icons.PASTE};
         for (int i = 0; i < 4; i++) {
             if (touched(4 + i)) p.box((i * 52 + 5) * dp, 4 * dp, (i * 52 + 47) * dp, h - 4 * dp, 9 * dp, theme.panel);

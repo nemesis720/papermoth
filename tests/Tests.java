@@ -27,6 +27,10 @@ public class Tests {
         long now = 10000; TreeMap<Long, List<Runnable>> due = new TreeMap<Long, List<Runnable>>(); int switched;
         public void redraw() {} public void resize() {} public void edit(int w) {} public void settings() {} public void switcher() { switched++; }
         public long now() { return now; }
+        public void frame(Runnable r) { later(r, 16); }
+        /** The search takes a while here too, so keys often arrive before its answer. */
+        public void think(Runnable away, Runnable then) { later(() -> { away.run(); later(then, slow / 2); }, slow / 2); }
+        int slow = 30;
         public void later(Runnable r, long ms) { due.computeIfAbsent(now + ms, k -> new ArrayList<>()).add(r); }
         public void cancel(Runnable r) { for (List<Runnable> l : due.values()) l.remove(r); }
         void wait(int ms) { long end = now + ms; while (!due.isEmpty() && due.firstKey() <= end) { now = due.firstKey(); for (Runnable r : due.pollFirstEntry().getValue()) r.run(); } now = end; }
@@ -60,7 +64,7 @@ public class Tests {
     static void is(String want, String typed) { same(want, new Tests().type(typed).text()); }
 
     public static void main(String[] a) throws Exception {
-        BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream("assets/words.txt"), "UTF-8"));
+        BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream("data/words.txt"), "UTF-8"));
         for (String s; (s = r.readLine()) != null; ) words.line(s);
 
         // Capitals, fixes and punctuation
@@ -84,7 +88,7 @@ public class Tests {
         // Suggestions
         t = new Tests().type("keyb"); int i = t.ty.bar.indexOf("Keyboard"); check(i >= 0, "keyboard offered: " + t.ty.bar);
         t.b.down(1, 360 * i + 100, 40); t.b.up(1, 360 * i + 100, 40); t.told(); same("Keyboard ", t.text()); t.type("."); same("Keyboard.", t.text());
-        for (String w : words("fuc shi cun")) { t = new Tests().type(w); for (String s : t.ty.bar) check(!s.toLowerCase().matches("(fuck|shit|cunt).*"), "rude suggestion " + s); }
+        for (String w : words("fuc shi cun")) { t = new Tests().type(w); t.phone.wait(100); for (String s : t.ty.bar) check(!s.toLowerCase().matches("(fuck|shit|cunt).*"), "rude suggestion " + s); }
 
         // Nothing is saved unless the person taps the word and then taps Save
         t = new Tests().type("hello blorptastic ok "); same(0, t.kept.size()); check(!t.ty.own.has("blorptastic"), "learned by itself");
@@ -137,8 +141,25 @@ public class Tests {
         // Floating letters can be switched off
         for (boolean on : new boolean[] {true, false}) { t = new Tests(); t.b.previews = on; Key x = t.find(Key.TEXT, "g"); t.b.down(1, x.midX(), x.midY()); final int[] n = {0};
             t.b.draw(new Pen() { public void box(float l, float tt, float r2, float b2, float o, int c) {} public void text(String z, float p1, float p2, float p3, int c, boolean s2) { if (z.equalsIgnoreCase("g")) n[0]++; } public float width(String z, float p1, boolean s2) { return 1; } public void icon(String p1, float x1, float y1, float s1, int c, boolean f1) {} public void clip(float l, float tt, float r2, float b2) {} public void unclip() {} });
-            same(on ? 2 : 1, n[0]); }
+            same(on ? 3 : 2, n[0]); }
         Set<String> digits = new HashSet<>(); t = new Tests(); t.b.digits = "8301725946"; t.b.open(Pages.PIN); for (Key k : t.keys()) if (k.kind == Key.TEXT && Character.isDigit(k.label.charAt(0))) digits.add(k.label); same(10, digits.size());
+
+        // Fast typing never waits for a search, and still gets the right fix
+        for (int slow : new int[] {10, 300, 5000}) { t = new Tests(); t.phone.slow = slow; t.type("teh wprld is becuase im here "); same("The world is because I'm here ", t.text()); }
+        t = new Tests(); t.phone.slow = 5000; t.type("secre"); t.ty.stop(); t.phone.wait(9000); check(t.ty.bar.isEmpty(), "an answer came after the box closed");
+        // Capitals agree with the app's own rule although it is rarely asked, and typing seldom stops to ask it anything
+        final int[] asked = {0};
+        t = new Tests(); t.box = new Box() { public boolean wantsCapital() { asked[0]++; return super.wantsCapital(); } public String before(int n) { asked[0]++; return super.before(n); } public boolean selected() { asked[0]++; return super.selected(); } };
+        t.ty.sentences = true; t.ty.start(t.box, true, true, true, true, false); asked[0] = 0;
+        for (char c : "so this is a test, with stops. and (brackets) too! yes? ok now ".toCharArray()) { t.type("" + c); if (!t.ty.typing()) same(t.box.t.toString().matches("(?s).*[.!?] +") ? Typist.ONCE : Typist.OFF, t.ty.shift); }
+        check(asked[0] < 20, "asked the app " + asked[0] + " times");
+        t.box.commit("x. "); t.told(); same(Typist.ONCE, t.ty.shift);                       // a change the app made itself
+        // The packed list says the same as the text it was made from
+        ByteArrayOutputStream o1 = new ByteArrayOutputStream(); words.write(o1); Words back = Words.read(new ByteArrayInputStream(o1.toByteArray()));
+        for (String l : java.nio.file.Files.readAllLines(java.nio.file.Paths.get("data/words.txt"))) { String w = l.substring(l.charAt(2) == '-' ? 3 : 2); check(back.has(w), "lost " + w); same(w, back.shown(w.toLowerCase())); }
+        // Fades end by themselves, and the still picture never depends on touches
+        t = new Tests().type("hello "); t.phone.wait(3000); check(t.phone.due.values().stream().allMatch(List::isEmpty), "still busy when nothing happens");
+        String l0 = t.b.look(); Key kk = t.find(Key.TEXT, "k"); t.b.down(1, kk.midX(), kk.midY()); same(l0, t.b.look()); t.b.up(1, kk.midX(), kk.midY());
 
         // Random mashing never breaks it, and the text always matches what the keyboard believes
         Random q = new Random(7);

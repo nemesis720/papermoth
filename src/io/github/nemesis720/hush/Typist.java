@@ -16,6 +16,10 @@ final class Typist {
     static final int OFF = 0, ONCE = 1, LOCK = 2;
 
     interface Keeper { void keep(String word); }
+    /** Runs the first part away from the screen, then the second part back on it. */
+    interface Worker { void run(Runnable away, Runnable then); }
+    Worker worker;                                // null: search at once
+    boolean sentences;                            // this box capitalises sentences, not every word or letter
 
     // Set for each text box
     boolean suggest, correct, capitals, doubleSpace, raw, mayKeep = true;
@@ -39,6 +43,9 @@ final class Typist {
     private boolean spaced;                       // the last space was added by us
     private long lastSpace;
     private boolean handShift;
+    private boolean mine;                         // the next cursor news is about our own change
+    private volatile int turn;                    // which word the search is for; older ones are dropped
+    private boolean waiting;
     /** Words the person changed back. Kept in memory only, and gone when Android closes the keyboard. */
     private final Set<String> leave = new HashSet<String>();
 
@@ -48,13 +55,13 @@ final class Typist {
 
     void start(Editor e, boolean suggest, boolean correct, boolean capitals, boolean doubleSpace, boolean raw) {
         ed = e; this.suggest = suggest; this.correct = correct; this.capitals = capitals; this.doubleSpace = doubleSpace; this.raw = raw;
-        word.setLength(0); forget(); offer = null; shift = OFF; handShift = false;
+        word.setLength(0); forget(); offer = null; shift = OFF; handShift = mine = false;
         look(); autoShift();
     }
 
     void stop() {
         if (ed != null && word.length() > 0) ed.finish();
-        word.setLength(0); forget(); offer = null; bar.clear(); ed = null;
+        word.setLength(0); forget(); offer = null; ed = null; look();        // also drops a search still running
     }
 
     /** The cursor moved. composeEnd is where the unfinished word ends, or -1. */
@@ -66,7 +73,8 @@ final class Typist {
             if (composeEnd < 0 && start == end && word.toString().equals(ed.before(word.length()))) return;
             ed.finish(); word.setLength(0); forget(); look();
         }
-        if (!handShift) autoShift();
+        boolean ours = mine && start == end; mine = false;
+        if (!handShift && !ours) autoShift();
     }
 
     // ---- keys
@@ -98,7 +106,9 @@ final class Typist {
             ed.commit(s);
         }
         ed.end();
-        handShift = false; look(); autoShift();
+        handShift = false; mine = true; look();
+        // Only a space or an opening mark can be followed by a capital, so usually there is no need to ask the app
+        if (sentences && s.length() == 1 && !Character.isWhitespace(c) && "\"'([{<¿¡“‘«".indexOf(c) < 0) { if (shift != LOCK) shift = OFF; } else autoShift();
     }
 
     void space(long now) {
@@ -113,7 +123,8 @@ final class Typist {
             } else ed.commit(" ");
         }
         ed.end();
-        lastSpace = now; handShift = false; look(); autoShift();
+        lastSpace = now; handShift = false; mine = true; look();
+        if (sentences && had) { if (shift != LOCK) shift = OFF; } else autoShift();        // after a word there is no full stop
     }
 
     void enter() {
@@ -126,7 +137,7 @@ final class Typist {
         if (ed == null) return false;
         offer = null;
         if (raw) { ed.deleteKey(); return true; }
-        if (ed.selected()) { word.setLength(0); forget(); ed.commit(""); look(); autoShift(); return true; }
+        if (word.length() == 0 && ed.selected()) { word.setLength(0); forget(); ed.commit(""); look(); autoShift(); return true; }
         if (undoTyped != null) {
             String typed = undoTyped, shown = undoShown; forget();
             if (shown.equals(ed.before(shown.length()))) {
@@ -144,6 +155,7 @@ final class Typist {
             String b = ed.before(32);
             if (b == null || b.isEmpty()) ed.deleteKey();
             else ed.delete(lastCharacter(b));
+            mine = true;
         }
         handShift = false; look(); autoShift();
         return true;
@@ -203,6 +215,8 @@ final class Typist {
 
     void pick(int i) {
         if (ed == null || i >= bar.size()) return;
+        fresh();
+        if (i >= bar.size() || bar.get(i).isEmpty()) return;
         String s = bar.get(i); boolean isNew = i == 0 && quoted;
         ed.begin(); ed.commit(s + " "); ed.end();
         word.setLength(0); forget(); spaced = true;
@@ -219,6 +233,7 @@ final class Typist {
     /** Ends the word, fixing it if allowed. Returns true if it also typed 'then'. */
     private boolean close(boolean mayFix, String then) {
         boolean did = false;
+        if (mayFix) fresh();
         String typed = word.toString(), to = fix;
         forget();
         if (typed.length() > 0) {
@@ -254,19 +269,45 @@ final class Typist {
         return from == BreakIterator.DONE ? s.length() : end - from;
     }
 
-    /** Works out the bar for the current word. */
+    /** What the search needs, copied so typing can go on meanwhile. */
+    private static final class Ask { String w; float[] xs, ys; boolean may, lock; Words words, own; }
+    private static final class Answer { final List<String> bar = new ArrayList<String>(); boolean fixing, quoted; String fix; }
+
+    /** Refreshes the bar for the current word. The search runs away from the screen, so a key never waits for it. */
     private void look() {
-        bar.clear(); fixing = quoted = false; fix = null;
-        if (!suggest || word.length() == 0) return;
-        String w = word.toString(), low = w.toLowerCase(Locale.ROOT);
-        boolean known = words.has(low) || own.has(low);
-        List<Words.Hit> hits = own.near(w, xs, ys, 4);
-        hits.addAll(words.near(w, xs, ys, 6));
+        final int now = ++turn; waiting = false;
+        if (!suggest || word.length() == 0) { show(new Answer()); return; }
+        final Ask q = ask();
+        if (worker == null) { show(answer(q)); return; }
+        waiting = true;
+        final Answer[] got = new Answer[1];
+        worker.run(new Runnable() { @Override public void run() { if (turn == now) got[0] = answer(q); } },
+                new Runnable() { @Override public void run() { if (turn == now && waiting && got[0] != null) { waiting = false; show(got[0]); } } });
+    }
+
+    /** Makes sure the bar belongs to the current word, before acting on it. */
+    void fresh() { if (waiting) { turn++; waiting = false; show(answer(ask())); } }
+
+    private void show(Answer a) { bar.clear(); bar.addAll(a.bar); fixing = a.fixing; quoted = a.quoted; fix = a.fix; }
+
+    private Ask ask() {
+        Ask q = new Ask(); int n = word.length();
+        q.w = word.toString(); q.xs = java.util.Arrays.copyOf(xs, n); q.ys = java.util.Arrays.copyOf(ys, n); q.words = words; q.own = own; q.lock = shift == LOCK;
+        q.may = correct && wantCorrect && !leave.contains(q.w.toLowerCase(Locale.ROOT));
+        return q;
+    }
+
+    private static Answer answer(Ask q) {
+        Answer a = new Answer();
+        String w = q.w, low = w.toLowerCase(Locale.ROOT);
+        boolean mine = q.own.has(low), known = mine || q.words.has(low);
+        List<Words.Hit> hits = q.own.near(w, q.xs, q.ys, 4);
+        hits.addAll(q.words.near(w, q.xs, q.ys, 6));
         Collections.sort(hits, new java.util.Comparator<Words.Hit>() {
-            @Override public int compare(Words.Hit a, Words.Hit b) { return Float.compare(b.score, a.score); }
+            @Override public int compare(Words.Hit x, Words.Hit y) { return Float.compare(y.score, x.score); }
         });
         List<String> others = new ArrayList<String>();
-        String self = likeTyped(known ? own.has(low) ? own.shown(low) : words.shown(low) : w, w);
+        String self = likeTyped(mine ? q.own.shown(low) : known ? q.words.shown(low) : w, w);
         Words.Hit top = null;
         for (Words.Hit h : hits) {
             String s = likeTyped(h.word, w);
@@ -281,19 +322,20 @@ final class Typist {
             shout &= Character.isUpperCase(c);
             if (i > 0 && Character.isUpperCase(c) && !Character.isUpperCase(w.charAt(0))) letters = false;      // camelCase, iOS
         }
-        boolean may = correct && wantCorrect && letters && !leave.contains(low) && (!shout || shift == LOCK);
+        boolean may = q.may && letters && (!shout || q.lock);
         if (known) {
             // "i" and "monday" gain their capitals. "pm" and "usa" don't by themselves: PM and USA are only offered.
-            fix = self; fixing = may && !self.equals(w) && (w.length() == 1 || !self.equals(self.toUpperCase(Locale.ROOT)));
-            bar.add(others.size() > 0 ? others.get(0) : ""); bar.add(self); bar.add(others.size() > 1 ? others.get(1) : "");
+            a.fix = self; a.fixing = may && !self.equals(w) && (w.length() == 1 || !self.equals(self.toUpperCase(Locale.ROOT)));
+            a.bar.add(others.size() > 0 ? others.get(0) : ""); a.bar.add(self); a.bar.add(others.size() > 1 ? others.get(1) : "");
         } else {
-            quoted = true; bar.add(w);
+            a.quoted = true; a.bar.add(w);
             if (may && w.length() > 1 && top != null && top.score > sure(w.length())) {
-                fix = likeTyped(top.word, w); fixing = true;
-                others.remove(fix); others.add(0, fix);
+                a.fix = likeTyped(top.word, w); a.fixing = true;
+                others.remove(a.fix); others.add(0, a.fix);
             }
-            for (int i = 0; i < 2; i++) bar.add(i < others.size() ? others.get(i) : "");
+            for (int i = 0; i < 2; i++) a.bar.add(i < others.size() ? others.get(i) : "");
         }
+        return a;
     }
 
     /** Short words need a much clearer match, because names, slang and other languages look like typos of them. */

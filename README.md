@@ -2,7 +2,7 @@
 
 An offline keyboard for Android that keeps your words to itself.
 
-380 KB · Android 8.0 or later · no permissions · no internet · no ads or tracking · no third-party libraries
+330 KB · Android 8.0 or later · no permissions · no internet · no ads or tracking · no third-party libraries
 
 ![Hush in its four themes](docs/preview.png)
 
@@ -28,6 +28,14 @@ An offline keyboard for Android that keeps your words to itself.
 `build.sh` stops if a permission appears, if the app contains code for the internet, clipboard, logs or files, or if anything outside `Store.java` saves data.
 
 #### Changes
+
+**0.4**
+
+- Suggestions are worked out in the background, so a key never waits for them
+- The keyboard asks the app you are typing in far fewer questions
+- The keys are drawn once and reused, and emoji scroll in step with the screen
+- The word list is ready sooner after the keyboard starts
+- Keys fade softly after a tap, and the edit buttons no longer flicker between words
 
 **0.3**
 
@@ -63,4 +71,4 @@ This runs the tests and makes `hush.apk`, signed with a throwaway test key. Set 
 
 #### Licence
 
-[GPL-3.0](LICENSE). `assets/words.txt` is made by `tools/words.py` from [wordfreq](https://github.com/rspeer/wordfreq) data ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) and [SCOWL](http://wordlist.aspell.net/), with [naughty-words](https://github.com/LDNOOBW/naughty-words-js) (CC BY 4.0) used to keep rude words out of suggestions. `assets/emoji.txt` comes from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) (MIT).
+[GPL-3.0](LICENSE). `data/words.txt` is made by `tools/words.py` from [wordfreq](https://github.com/rspeer/wordfreq) data ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) and [SCOWL](http://wordlist.aspell.net/), with [naughty-words](https://github.com/LDNOOBW/naughty-words-js) (CC BY 4.0) used to keep rude words out of suggestions. `assets/emoji.txt` comes from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) (MIT).

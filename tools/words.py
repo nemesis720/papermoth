@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes assets/words.txt: one word per line, a frequency digit pair first (zipf x 10), '-' marks words that are known but never suggested.
+"""Makes data/words.txt: one word per line, a frequency digit pair first (zipf x 10), '-' marks words that are known but never suggested.
 
 Frequencies: wordfreq (data CC BY-SA 4.0). Spelling: SCOWL, from Ubuntu's scowl package.
 Usage: words.py <naughty-words en.json>"""
@@ -51,6 +51,6 @@ for w in wordfreq.top_n_list('en', 160000):
     show = cased.get(w, show)
     rows[w] = (round(z * 10), show, w in quiet or bool(re.match('fuck|shit|cunt|nigg|bitch|motherf', w)))
 for w, z in extra.items(): rows[w] = (max(z, rows.get(w, (0,))[0]), cased.get(w, w), False)
-with open('assets/words.txt', 'w') as f:
+with open('data/words.txt', 'w') as f:
     for w in sorted(rows): f.write('%02d%s%s\n' % (rows[w][0], '-' if rows[w][2] else '', rows[w][1]))
 print(len(rows), 'words;', sum(1 for r in rows.values() if r[2]), 'never suggested')

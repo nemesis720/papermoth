@@ -40,14 +40,14 @@ public class Preview {
         int w = 1080, h = Math.round(t.b.height());
         BufferedImage i = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB); Graphics2D g = i.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        G pen = new G(g); t.b.draw(pen);
+        G pen = new G(g); if (name.endsWith("idle") || name.endsWith("symbols") || name.endsWith("held")) t.phone.now += 1000; t.b.draw(pen);
         javax.imageio.ImageIO.write(i, "png", new File("out/shots/" + name + ".png"));
         try (PrintWriter o = new PrintWriter("out/shots/" + name + ".txt", "UTF-8")) { for (Object[] e : pen.emoji) o.println(e[0] + "\t" + e[1] + "\t" + e[2] + "\t" + e[3]); }
     }
 
     public static void main(String[] a) throws Exception {
         new File("out/shots").mkdirs();
-        for (String s : Files.readAllLines(Paths.get("assets/words.txt"))) Tests.words.line(s);
+        for (String s : Files.readAllLines(Paths.get("data/words.txt"))) Tests.words.line(s);
         List<String> n = new ArrayList<>(); List<List<String>> f = new ArrayList<>();
         for (String s : Files.readAllLines(Paths.get("assets/emoji.txt"))) if (s.startsWith("#") && Character.isLetter(s.charAt(1))) n.add(s.substring(1)); else f.add(Arrays.asList(s.split(" ")));
         Tests t = new Tests().type("i love my keybord"); shot(t, "storm-fix");
