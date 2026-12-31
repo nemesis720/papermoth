@@ -6,7 +6,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y aapt apksigner zipalign android-framework-res dalvik-exchange libandroid-23-java default-jdk-headless zip binutils
+      # The tests need Java 20 or later, which knows where joined emoji begin and end, as phones do
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: sudo apt-get update && sudo apt-get install -y aapt apksigner zipalign android-framework-res dalvik-exchange libandroid-23-java zip binutils
       - run: ./build.sh
       - uses: actions/upload-artifact@v4
         with: { name: hush, path: hush.apk }
